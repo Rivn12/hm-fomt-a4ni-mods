@@ -99,6 +99,18 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public long getFileModified(String name) {
+            File target = safeFile(name);
+            return (target.exists() && target.isFile()) ? target.lastModified() : 0L;
+        }
+
+        @JavascriptInterface
+        public long getFileSize(String name) {
+            File target = safeFile(name);
+            return (target.exists() && target.isFile()) ? target.length() : 0L;
+        }
+
+        @JavascriptInterface
         public String exportToDownloads(String fileName, String base64) {
             try {
                 byte[] data = Base64.decode(base64, Base64.DEFAULT);

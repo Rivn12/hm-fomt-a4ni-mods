@@ -382,6 +382,42 @@ export async function createMgbaCore(init) {
             // nothing saved yet for this namespace
         }
     };
+    let lastBackupAt = 0;
+    const isValidSramData = (bytes) => {
+        if (!bytes || bytes.length < 1024) return false;
+        let nonBlank = 0;
+        for (let i = 0; i < bytes.length; i += 16) {
+            const b = bytes[i];
+            if (b !== 0xFF && b !== 0x00) nonBlank++;
+            if (nonBlank >= 8) return true;
+        }
+        return false;
+    };
+    const rotateSramBackup = (bytes) => {
+        const now = Date.now();
+        if (now - lastBackupAt < 30000 || !isValidSramData(bytes)) return;
+        try {
+            if (typeof window === 'undefined' || !window.AndroidSave) return;
+            const rawMeta = window.AndroidSave.loadFile('sram_bak_meta.json');
+            let meta = [];
+            if (rawMeta) {
+                try { meta = JSON.parse(new TextDecoder().decode(b64ToBytes(rawMeta))) || []; } catch {}
+            }
+            // Shift backup 1->2, 0->1, and write new snapshot to 0
+            const b1 = window.AndroidSave.loadFile('sram_bak_1.bin');
+            if (b1) window.AndroidSave.saveFile('sram_bak_2.bin', b1);
+            const b0 = window.AndroidSave.loadFile('sram_bak_0.bin');
+            if (b0) window.AndroidSave.saveFile('sram_bak_1.bin', b0);
+            window.AndroidSave.saveFile('sram_bak_0.bin', bytesToB64(bytes));
+            const nextMeta = [
+                { at: now, size: bytes.length },
+                ...(Array.isArray(meta) ? meta.slice(0, 2) : []),
+            ];
+            const metaBytes = new TextEncoder().encode(JSON.stringify(nextMeta));
+            window.AndroidSave.saveFile('sram_bak_meta.json', bytesToB64(metaBytes));
+            lastBackupAt = now;
+        } catch {}
+    };
     /** Battery RAM to native Android internal storage (with OPFS fallback); true when changed. */
     const persistSram = async () => {
         if (!persistEnabled)
@@ -391,6 +427,10 @@ export async function createMgbaCore(init) {
             return false;
         if (lastSram && lastSram.length === bytes.length && lastSram.every((b, i) => b === bytes[i]))
             return false;
+        // Back up previous valid save before overwriting with new bytes
+        if (lastSram && isValidSramData(lastSram)) {
+            rotateSramBackup(lastSram);
+        }
         let saved = false;
         try {
             if (typeof window !== 'undefined' && window.AndroidSave) {
@@ -410,6 +450,9 @@ export async function createMgbaCore(init) {
                 saved = true;
             }
             catch {}
+        }
+        if (saved && isValidSramData(bytes)) {
+            try { window.__onFomtBackupUpdated?.(); } catch {}
         }
         return saved;
     };
@@ -605,6 +648,7 @@ export async function createMgbaCore(init) {
     let paused = false;
     let wallClockFrames = 0;
     let wallClockStart = 0;
+    let speedMultiplier = 1;
     let persistTimer = null;
     // Audio-clocked pacing only works while the audio clock actually advances.
     // A context can report `running` and still never render a quantum when there
@@ -628,25 +672,28 @@ export async function createMgbaCore(init) {
         }
         return !audioStalled;
     };
-    const drainAudio = () => {
+    const drainAudio = (discard = false) => {
         // Short reads are the norm: the sample count a frame produces wobbles
         // around the nominal rate, so this drains whatever is actually there.
         for (;;) {
             const frames = mod._mgbawasm_read_audio(audioPtr, AUDIO_SCRATCH_FRAMES);
             if (frames <= 0)
                 return;
-            const start = audioPtr >> 1;
-            const chunk = mod.HEAP16.slice(start, start + frames * 2);
-            sink.port.postMessage(chunk, [chunk.buffer]);
-            enqueuedFrames += frames;
+            if (!discard) {
+                const start = audioPtr >> 1;
+                const chunk = mod.HEAP16.slice(start, start + frames * 2);
+                sink.port.postMessage(chunk, [chunk.buffer]);
+                enqueuedFrames += frames;
+            }
             if (frames < AUDIO_SCRATCH_FRAMES)
                 return;
         }
     };
     const runFrames = (count) => {
+        const discard = speedMultiplier > 1;
         for (let i = 0; i < count; i++) {
             mod._mgbawasm_run_frame();
-            drainAudio();
+            drainAudio(discard);
         }
     };
     const tick = (now) => {
@@ -656,7 +703,7 @@ export async function createMgbaCore(init) {
         pollGamepads();
         const rate = syncCoreRate();
         let frames = 0;
-        if (audioCtx.state === 'running' && audioClockAdvancing(now)) {
+        if (speedMultiplier === 1 && audioCtx.state === 'running' && audioClockAdvancing(now)) {
             const buffered = enqueuedFrames - consumedFrames;
             const deficit = Math.round(rate * TARGET_SECONDS) - buffered;
             const perEmulatedFrame = rate / framerate;
@@ -665,17 +712,17 @@ export async function createMgbaCore(init) {
             wallClockStart = 0;
         }
         else {
-            // Wall-clock fallback (audio blocked or stalled): accumulate at the core
-            // framerate.
+            // Wall-clock pacing (audio blocked/stalled OR fast-forward 2x/3x).
             if (!wallClockStart) {
                 wallClockStart = now;
                 wallClockFrames = 0;
             }
-            const due = Math.floor(((now - wallClockStart) / 1000) * framerate);
+            const due = Math.floor(((now - wallClockStart) / 1000) * framerate * speedMultiplier);
             frames = due - wallClockFrames;
             wallClockFrames = due;
         }
-        frames = Math.max(0, Math.min(MAX_FRAMES_PER_TICK, frames));
+        const cap = MAX_FRAMES_PER_TICK * speedMultiplier;
+        frames = Math.max(0, Math.min(cap, frames));
         if (frames > 0) {
             runFrames(frames);
             renderFrame();
@@ -762,6 +809,23 @@ export async function createMgbaCore(init) {
                 return 4 / 3;
             return lastW && lastH ? lastW / lastH : system === 'gb' ? 10 / 9 : 3 / 2;
         },
+        setSpeed(mult) {
+            const next = Math.max(1, Math.min(3, Math.round(Number(mult) || 1)));
+            if (next !== speedMultiplier) {
+                speedMultiplier = next;
+                wallClockStart = 0;
+                wallClockFrames = 0;
+                // Keep audio clock synchronized when switching back to 1x
+                if (next === 1) {
+                    consumedFrames = enqueuedFrames;
+                    audioClockTime = -1;
+                }
+            }
+            return speedMultiplier;
+        },
+        getSpeed() {
+            return speedMultiplier;
+        },
         start() {
             if (running)
                 return;
@@ -839,15 +903,16 @@ export async function createMgbaCore(init) {
             const fptr = dv.getUint32(ew + 0x3FFF8, true);
             let stamina = h[ew + 0x41F5];
             let fatigue = h[ew + 0x41F6];
+            let water = h[ew + 0x41F7];
             if (fptr >= 0x02000000 && fptr < 0x0203FF00 && (fptr & 3) === 0) {
                 const bits = dv.getUint32(ew + (fptr - 0x02000000) + 0x44, true);
                 const berries = bits & 0x0F;
                 if (berries <= 10) {
                     stamina = (bits >>> 7) & 0xFF;
-                    fatigue = (bits >>> 15) & 0x7F;
+                    fatigue = (bits >>> 16) & 0x7F;
+                    water = (bits >>> 23) & 0xFF;
                 }
             }
-            const water = h[ew + 0x41F7];
             const gold = dv.getUint32(ew + 0x4080, true);
             const lumber = dv.getUint16(ew + 0x25FC, true);
             return { stamina, fatigue, water, gold, lumber };

@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>FoMT Mod Studio (A4NI)</title>
+<style>
+  :root {
+    --bg: #0f1714;
+    --panel: #16231e;
+    --panel-2: #1c2e26;
+    --border: #2a4037;
+    --accent: #52c47f;
+    --accent-dim: #2e7a4c;
+    --warn: #e8b34b;
+    --danger: #e85d5d;
+    --text: #eef5f0;
+    --muted: #9eb3a7;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .app {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    background: radial-gradient(circle at 12% 10%, #1c3a2d 0%, var(--bg) 62%);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 14px; border-bottom: 1px solid var(--border);
+    background: rgba(15, 23, 20, 0.9);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 15px; white-space: nowrap; }
+  .count-pill {
+    font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: rgba(82,196,127,0.16); color: #9af4be; border: 1px solid rgba(82,196,127,0.4);
+    white-space: nowrap;
+  }
+  .count-pill.empty { background: rgba(255,255,255,0.06); color: var(--muted); border-color: var(--border); }
+  .head-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .btn {
+    padding: 6px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+    border: 1px solid var(--border); background: #1e3129; color: var(--text); cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, #6be098, #3fb16e);
+    color: #08120c; border-color: transparent;
+  }
+  .btn-danger { border-color: rgba(232,93,93,0.45); color: #ff9f9f; background: rgba(232,93,93,0.12); }
+
+  nav {
+    display: flex; gap: 6px; padding: 8px 14px 0;
+  }
+  .tab {
+    padding: 7px 12px; border-radius: 9px 9px 0 0; font-size: 12px; font-weight: 700;
+    border: 1px solid var(--border); border-bottom: none;
+    background: rgba(22,35,30,0.6); color: var(--muted); cursor: pointer;
+  }
+  .tab.active {
+    background: var(--panel); color: #b4f9ce; border-color: rgba(82,196,127,0.45);
+  }
+
+  main {
+    flex: 1; min-height: 0; padding: 0 14px 12px; display: flex;
+  }
+  .pane {
+    display: none; flex: 1; min-height: 0; min-width: 0;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 0 12px 12px 12px;
+    overflow: hidden;
+  }
+  .pane.active { display: flex; }
+
+  /* Split master-detail layout */
+  .split-left {
+    width: 42%; min-width: 210px; max-width: 340px;
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    background: rgba(12, 19, 16, 0.55);
+  }
+  .split-right {
+    flex: 1; min-width: 0; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+  }
+  .search-bar { padding: 9px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  input[type="text"], input[type="number"], textarea {
+    width: 100%; padding: 7px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: #0c1411; color: var(--text);
+    font-size: 12.5px; font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 76px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.4; }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .chip-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip {
+    padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 700;
+    border: 1px solid var(--border); background: #14221c; color: var(--muted); cursor: pointer;
+  }
+  .chip.active { background: rgba(82,196,127,0.2); border-color: var(--accent); color: #b4f9ce; }
+
+  .list { flex: 1; overflow-y: auto; }
+  .row-item {
+    padding: 8px 10px; border-bottom: 1px solid rgba(42,64,55,0.45);
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .row-item:hover { background: rgba(82,196,127,0.08); }
+  .row-item.selected { background: rgba(82,196,127,0.18); border-left: 3px solid var(--accent); padding-left: 7px; }
+  .row-item .title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-item .sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .dot-mod { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  label.field-label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .gba-preview {
+    background: #f4e6c2; color: #3a2310; border: 3px solid #6b411d;
+    border-radius: 8px; padding: 8px 11px; font-family: ui-monospace, monospace;
+    font-size: 12.5px; line-height: 1.38; white-space: pre-wrap; box-shadow: inset 0 1px 0 #fff6dd;
+  }
+  .warn-text { color: var(--warn); font-size: 10.5px; }
+  .ok-text { color: #8ff0b4; font-size: 10.5px; }
+
+  .full-scroll { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
+  .panel-box {
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    background: rgba(12, 19, 16, 0.55); display: flex; flex-direction: column; gap: 8px;
+  }
+  .panel-box h3 { margin: 0; font-size: 13px; }
+  .panel-box p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .seg-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .seg {
+    padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
+    border: 1px solid var(--border); background: #182921; color: var(--muted); cursor: pointer;
+  }
+  .seg.active { background: rgba(82,196,127,0.22); border-color: var(--accent); color: #b4f9ce; }
+  .summary-list { display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; }
+  .sum-row {
+    display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px;
+    padding: 5px 8px; border-radius: 7px; background: rgba(255,255,255,0.04); border: 1px solid rgba(42,64,55,0.5);
+  }
+  #toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(16,28,22,0.95); border: 1px solid var(--accent-dim);
+    color: var(--text); font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 9px;
+    opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <button id="back-btn" class="btn">← Launcher</button>
+      <h1>🛠 FoMT Mod Studio</h1>
+      <span id="change-pill" class="count-pill empty">0 perubahan</span>
+    </div>
+    <div class="head-actions">
+      <button id="install-btn" class="btn">📲 Pasang ke Launcher</button>
+      <button id="export-btn" class="btn btn-primary">📤 Export .ips</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab active" data-tab="items">🥕 Item (171)</button>
+    <button class="tab" data-tab="strings">💬 Dialog &amp; UI</button>
+    <button class="tab" data-tab="qol">⏱️ Preset QoL</button>
+    <button class="tab" data-tab="export">📦 Project &amp; Export</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: ITEMS -->
+    <section id="pane-items" class="pane active">
+      <div class="split-left">
+        <div class="search-bar">
+          <input id="item-search" type="text" placeholder="Cari item (mis. Lobak, Tolak Angin, Telur)..." />
+          <div class="chip-row">
+            <button class="chip active" data-ifilter="all">Semua</button>
+            <button class="chip" data-ifilter="edited">Diubah</button>
+          </div>
+        </div>
+        <div id="item-list" class="list"></div>
+      </div>
+      <div id="item-editor" class="split-right">
+        <p style="color:var(--muted);font-size:12px">Pilih item di sebelah kiri untuk mengedit nama &amp; deskripsi.</p>
+      </div>
+    </section>
+
+    <!-- TAB 2: STRINGS -->
+    <section id="pane-strings" class="pane">
+      <div class="split-left">
+        <div class="search-bar">
+          <input id="str-search" type="text" placeholder="Cari dialog, toko, tempat..." />
+          <div class="chip-row">
+            <button class="chip active" data-sfilter="nid">Nuansa ID</button>
+            <button class="chip" data-sfilter="tempat">Tempat</button>
+            <button class="chip" data-sfilter="harga">Harga</button>
+            <button class="chip" data-sfilter="all">Semua</button>
+            <button class="chip" data-sfilter="edited">Diubah</button>
+          </div>
+        </div>
+        <div id="str-list" class="list"></div>
+      </div>
+      <div id="str-editor" class="split-right">
+        <p style="color:var(--muted);font-size:12px">Pilih string dialog/UI di sebelah kiri untuk diedit (otomatis repoint ke ruang kosong aman <code>0x770000+</code>).</p>
+      </div>
+    </section>
+
+    <!-- TAB 3: QOL PRESETS -->
+    <section id="pane-qol" class="pane">
+      <div class="full-scroll">
+        <div class="panel-box">
+          <h3>⏱️ Kecepatan Jam Game (Tick Threshold)</h3>
+          <p>Mengubah 2 lokasi threshold jam (<code>0x017E3E</code> &amp; <code>0x01EBE6</code>). Default game = <b>25 frame/menit</b>.</p>
+          <div class="seg-row" id="clock-presets">
+            <button class="seg" data-val="0">Biarkan Asli (25)</button>
+            <button class="seg" data-val="25">Vanilla (1.0×)</button>
+            <button class="seg" data-val="31">Santai Ringan (1.24×)</button>
+            <button class="seg" data-val="38">Waktu Santai (1.52×)</button>
+            <button class="seg" data-val="50">Super Santai (2.0×)</button>
+          </div>
+          <div class="seg-row" style="margin-top:4px">
+            <span style="font-size:11.5px;color:var(--muted)">Custom (frame/menit, 18–60):</span>
+            <input id="clock-custom" type="number" min="18" max="60" placeholder="mis. 42" style="width:95px" />
+            <span id="clock-info" class="ok-text"></span>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h3>💰 Label Mata Uang Dinamis</h3>
+          <p>Mengubah 4 slot label mata uang dinamis (maks. 2 huruf, tanpa menggeser offset game).</p>
+          <div class="seg-row" id="curr-presets">
+            <button class="seg" data-val="">Biarkan Asli</button>
+            <button class="seg" data-val="Rp">Rp (Rupiah)</button>
+            <button class="seg" data-val="G">G (Gold)</button>
+            <button class="seg" data-val="Rb">Rb</button>
+          </div>
+          <div class="seg-row">
+            <span style="font-size:11.5px;color:var(--muted)">Custom (maks 2 karakter):</span>
+            <input id="curr-custom" type="text" maxlength="2" placeholder="Rp" style="width:76px" />
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h3>🛡️ Zona Aman ROM (Bebas Bentrok)</h3>
+          <p>
+            Export dari Studio menulis teks baru mulai <code>0x770000</code>–<code>0x7FFFF0</code> (~576 KB kosong).
+            Aman dipasang berdampingan dengan <b>Stamina HUD v7</b> (<code>0x75C244</code>) dan
+            <b>Nuansa Indonesia v1</b> (<code>0x762000</code>)!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EXPORT & PROJECT -->
+    <section id="pane-export" class="pane">
+      <div class="full-scroll">
+        <div class="panel-box">
+          <h3>📦 Info &amp; Nama File Mod</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input id="mod-name-input" type="text" value="Mod_Custom_Saya" style="flex:1;min-width:180px" />
+            <button id="export-btn-2" class="btn btn-primary">📤 Export .ips</button>
+            <button id="install-btn-2" class="btn">📲 Pasang ke Launcher</button>
+          </div>
+          <p id="export-stats">Belum ada perubahan.</p>
+        </div>
+
+        <div class="panel-box">
+          <h3>🗂️ Project JSON (Simpan / Lanjutkan Nanti)</h3>
+          <div class="seg-row">
+            <button id="save-proj-btn" class="btn">💾 Simpan Project .json</button>
+            <button id="load-proj-btn" class="btn">📂 Muat Project .json</button>
+            <button id="reset-all-btn" class="btn btn-danger">🗑️ Reset Semua Perubahan</button>
+            <input id="proj-file-input" type="file" accept=".json" style="display:none" />
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h3>📋 Ringkasan Perubahan</h3>
+          <div id="summary-list" class="summary-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script type="module">
+const CONFIG_FILE = 'launcher_config.json';
+const CONFIG_LS_KEY = 'fomt_launcher_v2_config';
+
+let data = null;
+let itemFilter = 'all';
+let strFilter = 'nid';
+let selectedItemId = 0;
+let selectedStrOff = null;
+
+// Edits state (sparse — only stores what user actually changed!)
+let edits = {
+  items: {},     // id -> { name, desc }
+  strings: {},   // off (string) -> text
+  clockFpm: 0,   // 0 = unchanged, else 18..60
+  currency: '',  // '' = unchanged, else 1..2 chars
+};
+
+const toastEl = document.getElementById('toast');
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toastEl.style.opacity = '0'; }, 2000);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+function bytesToBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/* ---------- Text Encoding (ASCII + common FoMT CP932 symbols) ---------- */
+const CP932_SYMBOLS = {
+  '・': [0x81, 0x45], '♪': [0x81, 0xF4], '×': [0x81, 0x7E],
+  '→': [0x81, 0xA8], '←': [0x81, 0xA9], '↑': [0x81, 0xAA], '↓': [0x81, 0xAB],
+  '…': [0x81, 0x63], '—': [0x81, 0x5C], '°': [0x81, 0x8B],
+  '’': [0x27], '‘': [0x27], '“': [0x22], '”': [0x22], '–': [0x2D],
+};
+
+function encodeGbaStr(str) {
+  const out = [];
+  for (const ch of str) {
+    const code = ch.codePointAt(0);
+    if (code < 0x80) {
+      out.push(code);
+    } else if (CP932_SYMBOLS[ch]) {
+      out.push(...CP932_SYMBOLS[ch]);
+    } else {
+      out.push(0x3F); // '?'
+    }
+  }
+  out.push(0x00);
+  return new Uint8Array(out);
+}
+
+function wrapLines(text, maxW = 27) {
+  const parts = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const out = [parts[0] || ''];
+  for (let i = 1; i < parts.length; i++) {
+    let line = parts[i].trim();
+    while (line.length > maxW) {
+      let cut = line.lastIndexOf(' ', maxW);
+      if (cut <= 0) cut = maxW;
+      out.push(line.slice(0, cut));
+      line = line.slice(cut).trimStart();
+    }
+    out.push(line);
+  }
+  return out.join('\r\n');
+}
+
+function align4(n) { return (n + 3) & ~3; }
+
+/* ---------- Pure JS IPS Builder ---------- */
+function buildIpsPatch() {
+  if (!data) throw new Error('Dataset belum siap');
+  const records = []; // { off: number, bytes: Uint8Array }
+  let cursor = align4(data.romTailStart);
+  const tailEnd = data.romTailEnd;
+
+  const alloc = (bytes) => {
+    const off = cursor;
+    if (off + bytes.length > tailEnd) throw new Error('Ruang kosong ROM penuh!');
+    records.push({ off, bytes });
+    cursor = align4(off + bytes.length);
+    return off;
+  };
+  const u32le = (val) => new Uint8Array([val & 0xFF, (val >>> 8) & 0xFF, (val >>> 16) & 0xFF, (val >>> 24) & 0xFF]);
+
+  // 1. Edited Items
+  for (const [idStr, ed] of Object.entries(edits.items)) {
+    const id = Number(idStr);
+    const base = data.items[id];
+    if (!base) continue;
+    const nOff = alloc(encodeGbaStr(ed.name));
+    const dOff = alloc(encodeGbaStr(wrapLines(ed.desc, 27)));
+    records.push({ off: base.off, bytes: u32le(0x08000000 + nOff) });
+    records.push({ off: base.off + 12, bytes: u32le(0x08000000 + dOff) });
+  }
+
+  // 2. Edited Strings (repoint all verified aligned refs)
+  const strByOff = new Map(data.strings.map((s) => [s.off, s]));
+  for (const [offStr, newText] of Object.entries(edits.strings)) {
+    const off = Number(offStr);
+    const meta = strByOff.get(off);
+    if (!meta || !meta.refs.length) continue;
+    const newOff = alloc(encodeGbaStr(newText.replace(/\r?\n/g, '\r\n')));
+    const ptrBytes = u32le(0x08000000 + newOff);
+    for (const r of meta.refs) {
+      records.push({ off: r, bytes: ptrBytes });
+    }
+  }
+
+  // 3. Clock Speed Preset
+  if (edits.clockFpm >= 18 && edits.clockFpm <= 60) {
+    for (const off of data.clockSites) {
+      records.push({ off, bytes: new Uint8Array([edits.clockFpm & 0xFF]) });
+    }
+  }
+
+  // 4. Dynamic Currency Suffix (max 2 chars padded to 4 bytes)
+  if (edits.currency && edits.currency.length > 0 && edits.currency.length <= 2) {
+    const raw = encodeGbaStr(edits.currency);
+    const padded = new Uint8Array(4);
+    padded.set(raw.slice(0, 4));
+    for (const off of data.currencySlots) {
+      records.push({ off, bytes: padded });
+    }
+  }
+
+  // 5. Recompute GBA header checksum (0xBD) from exact A0..BC bytes
+  let chk = 0;
+  for (const b of data.headerA0toBC) chk = (chk - b) & 0xFF;
+  chk = (chk - 0x19) & 0xFF;
+  records.push({ off: 0xBD, bytes: new Uint8Array([chk]) });
+
+  // Sort by offset & encode IPS binary
+  records.sort((a, b) => a.off - b.off);
+  const chunks = [new Uint8Array([0x50, 0x41, 0x54, 0x43, 0x48])]; // "PATCH"
+  for (const r of records) {
+    const hdr = new Uint8Array(5);
+    hdr[0] = (r.off >>> 16) & 0xFF;
+    hdr[1] = (r.off >>> 8) & 0xFF;
+    hdr[2] = r.off & 0xFF;
+    hdr[3] = (r.bytes.length >>> 8) & 0xFF;
+    hdr[4] = r.bytes.length & 0xFF;
+    chunks.push(hdr, r.bytes);
+  }
+  chunks.push(new Uint8Array([0x45, 0x4F, 0x46])); // "EOF"
+
+  const totalLen = chunks.reduce((s, c) => s + c.length, 0);
+  const out = new Uint8Array(totalLen);
+  let p = 0;
+  for (const c of chunks) { out.set(c, p); p += c.length; }
+  return { bytes: out, usedTail: cursor - data.romTailStart, recordCount: records.length };
+}
+
+function countChanges() {
+  return Object.keys(edits.items).length
+    + Object.keys(edits.strings).length
+    + (edits.clockFpm > 0 ? 1 : 0)
+    + (edits.currency ? 1 : 0);
+}
+
+function refreshChangeBadge() {
+  const n = countChanges();
+  const pill = document.getElementById('change-pill');
+  pill.textContent = `${n} perubahan`;
+  pill.classList.toggle('empty', n === 0);
+  renderSummary();
+}
+
+/* ---------- Item Tab ---------- */
+function renderItemList() {
+  const q = document.getElementById('item-search').value.trim().toLowerCase();
+  const list = document.getElementById('item-list');
+  list.innerHTML = '';
+  for (const it of data.items) {
+    const ed = edits.items[it.id];
+    if (itemFilter === 'edited' && !ed) continue;
+    const curName = ed ? ed.name : it.name;
+    if (q && !curName.toLowerCase().includes(q) && !it.origName.toLowerCase().includes(q) && !String(it.id).includes(q)) continue;
+    const row = document.createElement('div');
+    row.className = 'row-item' + (selectedItemId === it.id ? ' selected' : '');
+    row.innerHTML = `
+      <div style="min-width:0;flex:1">
+        <div class="title">#${it.id} ${esc(curName)}</div>
+        <div class="sub">Asli: ${esc(it.origName)}</div>
+      </div>
+      ${ed ? '<span class="dot-mod" title="Diubah"></span>' : ''}
+    `;
+    row.addEventListener('click', () => {
+      selectedItemId = it.id;
+      renderItemList();
+      renderItemEditor();
+    });
+    list.appendChild(row);
+  }
+}
+
+function renderItemEditor() {
+  const it = data.items.find((x) => x.id === selectedItemId);
+  const box = document.getElementById('item-editor');
+  if (!it) return;
+  const ed = edits.items[it.id];
+  const curName = ed ? ed.name : it.name;
+  const curDesc = (ed ? ed.desc : it.desc).replace(/\r\n/g, '\n');
+
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h3 style="margin:0;font-size:14px">Item #${it.id} — ${esc(curName)}</h3>
+      <button id="it-reset" class="btn btn-danger" ${!ed ? 'disabled style="opacity:.4"' : ''}>Reset Item</button>
+    </div>
+    <div>
+      <label class="field-label"><span>Nama Item</span><span id="it-name-len">${curName.length} kar</span></label>
+      <input id="it-name" type="text" value="${esc(curName)}" />
+    </div>
+    <div>
+      <label class="field-label"><span>Deskripsi (maks 27 kar/baris, otomatis bungkus)</span><button id="it-wrap" class="chip">Auto-Wrap 27</button></label>
+      <textarea id="it-desc">${esc(curDesc)}</textarea>
+    </div>
+    <div>
+      <label class="field-label"><span>Preview Kotak Item GBA</span><span id="it-line-info"></span></label>
+      <div id="it-preview" class="gba-preview"></div>
+    </div>
+  `;
+
+  const nameEl = box.querySelector('#it-name');
+  const descEl = box.querySelector('#it-desc');
+  const prevEl = box.querySelector('#it-preview');
+  const infoEl = box.querySelector('#it-line-info');
+  const nameLenEl = box.querySelector('#it-name-len');
+
+  const sync = () => {
+    const wrapped = wrapLines(descEl.value, 27).replace(/\r\n/g, '\n');
+    prevEl.textContent = wrapped;
+    nameLenEl.textContent = `${nameEl.value.length} kar`;
+    const maxL = Math.max(...wrapped.split('\n').map((l) => l.length));
+    infoEl.textContent = maxL > 27 ? `⚠ ${maxL} kar` : `OK (${maxL}/27)`;
+    infoEl.className = maxL > 27 ? 'warn-text' : 'ok-text';
+
+    const nVal = nameEl.value;
+    const dVal = wrapLines(descEl.value, 27);
+    if (nVal === it.name && dVal === it.desc) {
+      delete edits.items[it.id];
+    } else {
+      edits.items[it.id] = { name: nVal, desc: dVal };
+    }
+    box.querySelector('#it-reset').disabled = !edits.items[it.id];
+    box.querySelector('#it-reset').style.opacity = edits.items[it.id] ? '1' : '.4';
+    refreshChangeBadge();
+    renderItemList();
+  };
+
+  nameEl.addEventListener('input', sync);
+  descEl.addEventListener('input', sync);
+  box.querySelector('#it-wrap').addEventListener('click', () => {
+    descEl.value = wrapLines(descEl.value, 27).replace(/\r\n/g, '\n');
+    sync();
+  });
+  box.querySelector('#it-reset').addEventListener('click', () => {
+    delete edits.items[it.id];
+    renderItemEditor();
+    renderItemList();
+    refreshChangeBadge();
+  });
+  sync();
+}
+
+/* ---------- String Tab ---------- */
+function renderStrList() {
+  const q = document.getElementById('str-search').value.trim().toLowerCase();
+  const list = document.getElementById('str-list');
+  list.innerHTML = '';
+  let shown = 0;
+  for (const s of data.strings) {
+    const ed = edits.strings[s.off];
+    if (strFilter === 'nid' && !s.nid) continue;
+    if (strFilter === 'tempat' && s.cat !== 'tempat') continue;
+    if (strFilter === 'harga' && s.cat !== 'harga') continue;
+    if (strFilter === 'edited' && ed === undefined) continue;
+    const curText = ed !== undefined ? ed : s.text;
+    if (q && !curText.toLowerCase().includes(q) && !s.orig.toLowerCase().includes(q)) continue;
+    if (shown >= 150) break; // keep Android WebView silky fast
+    shown++;
+    const row = document.createElement('div');
+    row.className = 'row-item' + (selectedStrOff === s.off ? ' selected' : '');
+    row.innerHTML = `
+      <div style="min-width:0;flex:1">
+        <div class="title">${esc(curText.replace(/\r?\n/g, ' / ').slice(0, 48))}</div>
+        <div class="sub">0x${s.off.toString(16).toUpperCase()} • ${s.refs.length} ref</div>
+      </div>
+      ${ed !== undefined ? '<span class="dot-mod"></span>' : ''}
+    `;
+    row.addEventListener('click', () => {
+      selectedStrOff = s.off;
+      renderStrList();
+      renderStrEditor();
+    });
+    list.appendChild(row);
+  }
+  if (shown === 0) {
+    list.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:11.5px">Tidak ada string cocok.</div>';
+  }
+}
+
+function renderStrEditor() {
+  const s = data.strings.find((x) => x.off === selectedStrOff);
+  const box = document.getElementById('str-editor');
+  if (!s) return;
+  const ed = edits.strings[s.off];
+  const curText = (ed !== undefined ? ed : s.text).replace(/\r\n/g, '\n');
+
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h3 style="margin:0;font-size:13.5px">String <code>0x${s.off.toString(16).toUpperCase()}</code> (${s.refs.length} pointer ref)</h3>
+      <button id="st-reset" class="btn btn-danger" ${ed === undefined ? 'disabled style="opacity:.4"' : ''}>Reset</button>
+    </div>
+    <div>
+      <label class="field-label"><span>Teks Asli (referensi)</span><span></span></label>
+      <div style="font-size:11px;color:var(--muted);padding:6px 8px;border-radius:7px;background:rgba(255,255,255,0.04);white-space:pre-wrap">${esc(s.orig.replace(/\r\n/g, '\n'))}</div>
+    </div>
+    <div>
+      <label class="field-label"><span>Teks Baru (otomatis repoint ke 0x770000+)</span><span id="st-len">${curText.length} kar</span></label>
+      <textarea id="st-text" style="min-height:110px">${esc(curText)}</textarea>
+    </div>
+    <div>
+      <label class="field-label"><span>Preview Dialog</span><span></span></label>
+      <div id="st-prev" class="gba-preview"></div>
+    </div>
+  `;
+  const ta = box.querySelector('#st-text');
+  const prev = box.querySelector('#st-prev');
+  const lenEl = box.querySelector('#st-len');
+  const sync = () => {
+    prev.textContent = ta.value;
+    lenEl.textContent = `${ta.value.length} kar`;
+    const norm = ta.value.replace(/\r?\n/g, '\r\n');
+    if (norm === s.text) {
+      delete edits.strings[s.off];
+    } else {
+      edits.strings[s.off] = norm;
+    }
+    box.querySelector('#st-reset').disabled = edits.strings[s.off] === undefined;
+    box.querySelector('#st-reset').style.opacity = edits.strings[s.off] !== undefined ? '1' : '.4';
+    refreshChangeBadge();
+    renderStrList();
+  };
+  ta.addEventListener('input', sync);
+  box.querySelector('#st-reset').addEventListener('click', () => {
+    delete edits.strings[s.off];
+    renderStrEditor();
+    renderStrList();
+    refreshChangeBadge();
+  });
+  sync();
+}
+
+/* ---------- QoL Tab ---------- */
+function syncQolUI() {
+  document.querySelectorAll('#clock-presets .seg').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.val) === edits.clockFpm);
+  });
+  document.getElementById('clock-custom').value = edits.clockFpm > 0 ? String(edits.clockFpm) : '';
+  document.getElementById('clock-info').textContent = edits.clockFpm > 0
+    ? `≈ ${(edits.clockFpm / 25).toFixed(2)}× lebih santai`
+    : '';
+  document.querySelectorAll('#curr-presets .seg').forEach((b) => {
+    b.classList.toggle('active', b.dataset.val === edits.currency);
+  });
+  document.getElementById('curr-custom').value = edits.currency;
+}
+
+document.querySelectorAll('#clock-presets .seg').forEach((b) => {
+  b.addEventListener('click', () => {
+    edits.clockFpm = Number(b.dataset.val) || 0;
+    syncQolUI();
+    refreshChangeBadge();
+  });
+});
+document.getElementById('clock-custom').addEventListener('input', (e) => {
+  const v = Number(e.target.value);
+  edits.clockFpm = (v >= 18 && v <= 60) ? Math.round(v) : 0;
+  document.querySelectorAll('#clock-presets .seg').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.val) === edits.clockFpm);
+  });
+  document.getElementById('clock-info').textContent = edits.clockFpm > 0 ? `≈ ${(edits.clockFpm / 25).toFixed(2)}× lebih santai` : '';
+  refreshChangeBadge();
+});
+
+document.querySelectorAll('#curr-presets .seg').forEach((b) => {
+  b.addEventListener('click', () => {
+    edits.currency = b.dataset.val;
+    syncQolUI();
+    refreshChangeBadge();
+  });
+});
+document.getElementById('curr-custom').addEventListener('input', (e) => {
+  edits.currency = e.target.value.slice(0, 2);
+  document.querySelectorAll('#curr-presets .seg').forEach((b) => {
+    b.classList.toggle('active', b.dataset.val === edits.currency);
+  });
+  refreshChangeBadge();
+});
+
+/* ---------- Export, Install & Project JSON ---------- */
+function renderSummary() {
+  const list = document.getElementById('summary-list');
+  const stats = document.getElementById('export-stats');
+  list.innerHTML = '';
+  const n = countChanges();
+  if (n === 0) {
+    stats.textContent = 'Belum ada perubahan. Edit item, dialog, atau preset QoL dulu.';
+    list.innerHTML = '<div class="sum-row" style="color:var(--muted)">Kosong — belum ada perubahan.</div>';
+    return;
+  }
+  try {
+    const res = buildIpsPatch();
+    stats.textContent = `Ukuran .ips: ${res.bytes.length.toLocaleString('id-ID')} byte • ${res.recordCount} record • Ruang tail terpakai: ${res.usedTail.toLocaleString('id-ID')} byte @ 0x770000+`;
+  } catch (e) {
+    stats.textContent = 'Error build: ' + e.message;
+  }
+
+  for (const [idStr, ed] of Object.entries(edits.items)) {
+    const row = document.createElement('div');
+    row.className = 'sum-row';
+    row.innerHTML = `<span>🥕 Item #${idStr}: <b>${esc(ed.name)}</b></span><span style="color:var(--accent)">diubah</span>`;
+    list.appendChild(row);
+  }
+  for (const [offStr, txt] of Object.entries(edits.strings)) {
+    const row = document.createElement('div');
+    row.className = 'sum-row';
+    row.innerHTML = `<span>💬 <code>0x${Number(offStr).toString(16).toUpperCase()}</code>: ${esc(txt.slice(0, 32))}</span><span style="color:var(--accent)">repoint</span>`;
+    list.appendChild(row);
+  }
+  if (edits.clockFpm > 0) {
+    const row = document.createElement('div');
+    row.className = 'sum-row';
+    row.innerHTML = `<span>⏱️ Jam game: <b>${edits.clockFpm} frame/menit</b> (${(edits.clockFpm / 25).toFixed(2)}×)</span><span style="color:var(--accent)">QoL</span>`;
+    list.appendChild(row);
+  }
+  if (edits.currency) {
+    const row = document.createElement('div');
+    row.className = 'sum-row';
+    row.innerHTML = `<span>💰 Mata uang dinamis: <b>${esc(edits.currency)}</b></span><span style="color:var(--accent)">4 slot</span>`;
+    list.appendChild(row);
+  }
+}
+
+function getSafeModName() {
+  const raw = document.getElementById('mod-name-input').value.trim() || 'Mod_Custom_Saya';
+  return raw.replace(/[^A-Za-z0-9._-]/g, '_');
+}
+
+function doExportIps() {
+  if (countChanges() === 0) { toast('Belum ada perubahan untuk di-export!'); return; }
+  const { bytes } = buildIpsPatch();
+  const fileName = getSafeModName() + '.ips';
+  const b64 = bytesToBase64(bytes);
+  if (window.AndroidSave?.exportToDownloads) {
+    const p = window.AndroidSave.exportToDownloads(fileName, b64);
+    if (p) { toast(`Tersimpan di ${p}!`); return; }
+  }
+  const blob = new Blob([bytes], { type: 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`Download: ${fileName} (${bytes.length} B)`);
+}
+
+function doInstallToLauncher() {
+  if (countChanges() === 0) { toast('Belum ada perubahan untuk dipasang!'); return; }
+  const { bytes } = buildIpsPatch();
+  const modLabel = document.getElementById('mod-name-input').value.trim() || 'Mod Custom Studio';
+  const id = 'studio-' + Date.now();
+  const fileName = `mod_${id}.ips`;
+  const b64 = bytesToBase64(bytes);
+
+  let savedNative = false;
+  try {
+    if (window.AndroidSave) savedNative = !!window.AndroidSave.saveFile(fileName, b64);
+  } catch (_) {}
+  if (!savedNative) {
+    try { localStorage.setItem('fomt_ips_' + id, b64); } catch (_) {}
+  }
+
+  let cfg = { modEnabled: {}, customMods: [], defaultSpeed: 1, padScale: 100, padOpacity: 100 };
+  try {
+    const rawCfg = window.AndroidSave?.loadFile?.(CONFIG_FILE);
+    if (rawCfg) cfg = JSON.parse(new TextDecoder().decode(base64ToBytes(rawCfg)));
+    else {
+      const ls = localStorage.getItem(CONFIG_LS_KEY);
+      if (ls) cfg = JSON.parse(ls);
+    }
+  } catch (_) {}
+  cfg.customMods = Array.isArray(cfg.customMods) ? cfg.customMods : [];
+  cfg.modEnabled = cfg.modEnabled && typeof cfg.modEnabled === 'object' ? cfg.modEnabled : {};
+  cfg.customMods.push({
+    id,
+    name: `🛠 ${modLabel}`,
+    desc: `Dibuat di Mod Studio (${countChanges()} ubahan, ${bytes.length} B)`,
+    fileName,
+    size: bytes.length,
+  });
+  cfg.modEnabled[id] = true;
+  const json = JSON.stringify(cfg);
+  try { localStorage.setItem(CONFIG_LS_KEY, json); } catch (_) {}
+  try {
+    if (window.AndroidSave) window.AndroidSave.saveFile(CONFIG_FILE, bytesToBase64(new TextEncoder().encode(json)));
+  } catch (_) {}
+
+  toast(`"${modLabel}" dipasang & diaktifkan di Launcher!`);
+}
+
+document.getElementById('export-btn').addEventListener('click', doExportIps);
+document.getElementById('export-btn-2').addEventListener('click', doExportIps);
+document.getElementById('install-btn').addEventListener('click', doInstallToLauncher);
+document.getElementById('install-btn-2').addEventListener('click', doInstallToLauncher);
+document.getElementById('back-btn').addEventListener('click', () => { window.location.href = './index.html'; });
+
+document.getElementById('save-proj-btn').addEventListener('click', () => {
+  const json = JSON.stringify({ name: getSafeModName(), version: 1, edits }, null, 2);
+  const fileName = getSafeModName() + '.fomtmod.json';
+  const bytes = new TextEncoder().encode(json);
+  if (window.AndroidSave?.exportToDownloads) {
+    const p = window.AndroidSave.exportToDownloads(fileName, bytesToBase64(bytes));
+    if (p) { toast(`Project disimpan: ${p}`); return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }));
+  a.download = fileName;
+  a.click();
+  toast(`Project disimpan: ${fileName}`);
+});
+
+document.getElementById('load-proj-btn').addEventListener('click', () => {
+  document.getElementById('proj-file-input').click();
+});
+document.getElementById('proj-file-input').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  try {
+    const parsed = JSON.parse(await f.text());
+    if (!parsed?.edits) throw new Error('Format project tidak dikenal');
+    edits = {
+      items: parsed.edits.items || {},
+      strings: parsed.edits.strings || {},
+      clockFpm: Number(parsed.edits.clockFpm) || 0,
+      currency: String(parsed.edits.currency || '').slice(0, 2),
+    };
+    if (parsed.name) document.getElementById('mod-name-input').value = parsed.name;
+    syncQolUI();
+    renderItemList();
+    renderItemEditor();
+    renderStrList();
+    renderStrEditor();
+    refreshChangeBadge();
+    toast('Project dimuat!');
+  } catch (err) {
+    toast('Gagal muat project: ' + (err?.message || err));
+  } finally {
+    e.target.value = '';
+  }
+});
+
+document.getElementById('reset-all-btn').addEventListener('click', () => {
+  if (!confirm('Hapus semua perubahan di Studio?')) return;
+  edits = { items: {}, strings: {}, clockFpm: 0, currency: '' };
+  syncQolUI();
+  renderItemList();
+  renderItemEditor();
+  renderStrList();
+  renderStrEditor();
+  refreshChangeBadge();
+  toast('Semua perubahan direset.');
+});
+
+/* ---------- Tabs & Filters ---------- */
+document.querySelectorAll('nav .tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.tab;
+    document.querySelectorAll('nav .tab').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('main .pane').forEach((p) => p.classList.toggle('active', p.id === `pane-${t}`));
+    if (t === 'export') renderSummary();
+  });
+});
+document.querySelectorAll('[data-ifilter]').forEach((c) => {
+  c.addEventListener('click', () => {
+    itemFilter = c.dataset.ifilter;
+    document.querySelectorAll('[data-ifilter]').forEach((x) => x.classList.toggle('active', x === c));
+    renderItemList();
+  });
+});
+document.querySelectorAll('[data-sfilter]').forEach((c) => {
+  c.addEventListener('click', () => {
+    strFilter = c.dataset.sfilter;
+    document.querySelectorAll('[data-sfilter]').forEach((x) => x.classList.toggle('active', x === c));
+    renderStrList();
+  });
+});
+document.getElementById('item-search').addEventListener('input', renderItemList);
+document.getElementById('str-search').addEventListener('input', renderStrList);
+
+/* ---------- Boot ---------- */
+async function init() {
+  try {
+    const resp = await fetch('./studio_data.json');
+    if (!resp.ok) throw new Error('Gagal memuat studio_data.json');
+    data = await resp.json();
+    syncQolUI();
+    renderItemList();
+    renderItemEditor();
+    renderStrList();
+    refreshChangeBadge();
+  } catch (e) {
+    toast('Error memuat data Studio: ' + (e?.message || e));
+  }
+}
+init();
+</script>
+</body>
+</html>

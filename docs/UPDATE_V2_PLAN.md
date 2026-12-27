@@ -91,9 +91,9 @@ Tetap terasa seperti Harvest Moon asli (*bukan cheat instan*):
 | Fase | Isi Pekerjaan | Deliverable | Status |
 | :---: | :--- | :--- | :---: |
 | **Fase 1** | **Paket Nuansa Indonesia v1** (171 item/masakan Nusantara bahasa santai, mata uang `Rp`, nama tempat & fix jam buka, Amaterasu dihapus total) | `fomt_nuansa_id.ips` + `FoMT-Launcher-A4NI-debug.apk` (`v1.5.0`) | ✅ **Selesai** |
-| **Fase 2** | **Waktu Lebih Santai & Stamina HUD v7** (tanpa rebalance harga jual/stamina; HUD v7 + indikator air penyiram) | `fomt_waktu_santai.ips` + `fomt_stamina_hud_v7.ips` | ⏳ Berikutnya |
-| **Fase 3** | **Android Launcher `v2.0`** (persistensi mod, 3 slot state + thumbnail, auto-backup `.sav`, fast forward, deteksi konflik `.ips`) | `FoMT-Launcher-A4NI-v2.0.apk` | Menunggu |
-| **Fase 4** | **`FoMT Mod Studio`** (editor teks, item, preset waktu santai, 1-klik export `.ips`) | Halaman Studio di Launcher / Web App | Menunggu |
+| **Fase 2** | **Waktu Lebih Santai & Stamina HUD v7** (`25 → 38` frame/menit ≈ 1.52× lebih santai; HUD `64×32` + indikator air siram, fix bitshift `fat_disp`, fix deteksi savestate v6) | `fomt_waktu_santai.ips` + `fomt_stamina_hud.ips` (v7) + `FoMT-Launcher-A4NI-debug.apk` (`v1.6.0`) | ✅ **Selesai** |
+| **Fase 3** | **Android Launcher `v2.0`** (persistensi mod/pengaturan & custom `.ips`, 3 slot save state + thumbnail, auto-backup `.sav` bergilir, fast forward `1×/2×/3×`, ukuran/transparansi tombol, deteksi konflik `.ips`) | `FoMT-Launcher-A4NI-debug.apk` (`v2.0.0`, `versionCode=9`) | ✅ **Selesai** |
+| **Fase 4** | **`FoMT Mod Studio`** (editor visual 171 item, 3.083 string dialog/UI, preset jam & mata uang, save/load project `.json`, 1-klik pasang ke Launcher & export `.ips` aman di `0x770000+`) | `studio.html` + `studio_data.json` + `FoMT-Launcher-A4NI-debug.apk` (`v2.1.0`, `versionCode=10`) | ✅ **Selesai** |
 | **Fase 5** | *(Opsional)* Sentuhan visual tambahan (tema HUD bambu/kayu & variasi palet pakaian/festival) | `fomt_tema_id.ips` | Opsional |
 
 ---

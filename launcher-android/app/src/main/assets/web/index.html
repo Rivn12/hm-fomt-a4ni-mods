@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-<title>Mineral Town Launcher (A4NI)</title>
+<title>Mineral Town Launcher v2.0 (A4NI)</title>
 <style>
   :root {
     --bg: #0f1714;
     --panel: #16231e;
+    --panel-soft: #1b2c25;
     --border: #2a4037;
     --accent: #52c47f;
     --accent-dim: #2e7a4c;
+    --warn: #e8b34b;
+    --danger: #e85d5d;
     --text: #eef5f0;
     --muted: #9eb3a7;
+    --pad-scale: 1;
+    --pad-opacity: 1;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -24,51 +29,146 @@
   /* Launcher Screen */
   #launcher {
     display: flex; width: 100%; height: 100%;
-    padding: 18px 24px; gap: 20px;
-    background: radial-gradient(circle at 20% 20%, #1d352a 0%, var(--bg) 65%);
+    padding: 14px 18px; gap: 14px;
+    background: radial-gradient(circle at 18% 18%, #1e3b2e 0%, var(--bg) 68%);
   }
   .card {
-    background: rgba(22, 35, 30, 0.92);
+    background: rgba(22, 35, 30, 0.94);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 18px;
+    padding: 15px;
   }
   .hero {
-    flex: 1.1; display: flex; flex-direction: column; justify-content: space-between;
+    flex: 0.92; display: flex; flex-direction: column; justify-content: space-between;
+    min-width: 240px;
   }
   .badge {
-    display: inline-block; padding: 4px 10px; border-radius: 999px;
-    font-size: 11px; font-weight: 700; letter-spacing: .04em;
+    display: inline-block; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: .04em;
     background: rgba(82,196,127,0.16); color: var(--accent); border: 1px solid rgba(82,196,127,0.35);
   }
-  h1 { margin: 10px 0 6px; font-size: 26px; line-height: 1.15; }
-  .subtitle { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0; }
+  h1 { margin: 8px 0 6px; font-size: 22px; line-height: 1.15; }
+  .subtitle { color: var(--muted); font-size: 12px; line-height: 1.42; margin: 0; }
+  .hero-stats {
+    margin-top: 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .pill-info {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 9px; border-radius: 9px; font-size: 11px;
+    background: rgba(15,23,20,0.65); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill-info.ok { border-color: rgba(82,196,127,0.45); color: #8ff0b4; }
+  .pill-info.warn { border-color: rgba(232,179,75,0.55); color: #ffd479; background: rgba(232,179,75,0.10); }
   .btn-play {
-    margin-top: 16px; width: 100%; padding: 14px 18px;
-    border: none; border-radius: 12px; font-size: 16px; font-weight: 700;
+    margin-top: 12px; width: 100%; padding: 13px 16px;
+    border: none; border-radius: 12px; font-size: 15px; font-weight: 700;
     color: #08120c; background: linear-gradient(135deg, #6be098, #3fb16e);
     cursor: pointer; box-shadow: 0 6px 20px rgba(63,177,110,0.28);
   }
   .btn-play:active { transform: scale(0.98); }
   .btn-play:disabled { opacity: 0.55; cursor: wait; }
-  #status { margin-top: 8px; font-size: 12px; color: var(--muted); min-height: 16px; }
+  #status { margin-top: 7px; font-size: 11px; color: var(--muted); min-height: 15px; }
 
-  .mods-panel { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
-  .mods-header { display: flex; justify-content: space-between; align-items: center; }
-  .mods-header h2 { margin: 0; font-size: 16px; }
-  .btn-small {
-    padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
-    border: 1px solid var(--border); background: #1e3129; color: var(--text); cursor: pointer;
+  /* Right Panel with Tabs */
+  .right-panel {
+    flex: 1.28; display: flex; flex-direction: column; gap: 10px; overflow: hidden; min-width: 0;
   }
-  .mod-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .tabs {
+    display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px;
+  }
+  .tab-btn {
+    flex: 1; padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 700;
+    border: 1px solid transparent; background: rgba(15,23,20,0.5); color: var(--muted); cursor: pointer;
+  }
+  .tab-btn.active {
+    background: rgba(82,196,127,0.18); color: #a8f5c5; border-color: rgba(82,196,127,0.45);
+  }
+  .tab-pane {
+    display: none; flex: 1; flex-direction: column; gap: 8px; overflow: hidden; min-height: 0;
+  }
+  .tab-pane.active { display: flex; }
+
+  .pane-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pane-header h2 { margin: 0; font-size: 14px; }
+  .btn-small {
+    padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 600;
+    border: 1px solid var(--border); background: #1e3129; color: var(--text); cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-small:active { transform: scale(0.97); }
+  .btn-danger { border-color: rgba(232,93,93,0.45); color: #ff9c9c; background: rgba(232,93,93,0.12); }
+  .btn-accent { border-color: rgba(82,196,127,0.5); color: #9af4be; background: rgba(82,196,127,0.16); }
+
+  .scroll-list {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 2px;
+  }
   .mod-item {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 10px 12px; border-radius: 10px;
-    border: 1px solid var(--border); background: rgba(15,23,20,0.65);
+    padding: 9px 11px; border-radius: 10px;
+    border: 1px solid var(--border); background: rgba(15,23,20,0.68);
   }
-  .mod-item .name { font-size: 13px; font-weight: 600; }
-  .mod-item .desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .toggle { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; }
+  .mod-item.conflict { border-color: rgba(232,179,75,0.65); background: rgba(232,179,75,0.08); }
+  .mod-item .info { min-width: 0; flex: 1; }
+  .mod-item .name { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .mod-item .desc { font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+  .mod-actions { display: flex; align-items: center; gap: 8px; }
+  .tag {
+    font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--muted);
+  }
+  .tag.warn { border-color: rgba(232,179,75,0.6); color: #ffd479; }
+  .toggle { width: 19px; height: 19px; accent-color: var(--accent); cursor: pointer; }
+
+  #conflict-box {
+    font-size: 10.5px; line-height: 1.35; padding: 7px 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(15,23,20,0.6); color: var(--muted);
+  }
+  #conflict-box.ok { border-color: rgba(82,196,127,0.4); color: #8ff0b4; background: rgba(82,196,127,0.08); }
+  #conflict-box.warn { border-color: rgba(232,179,75,0.55); color: #ffd479; background: rgba(232,179,75,0.10); }
+
+  /* Save Slots & Backups */
+  .slot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .slot-card {
+    border: 1px solid var(--border); border-radius: 10px; background: rgba(15,23,20,0.72);
+    padding: 7px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .slot-thumb {
+    width: 100%; aspect-ratio: 3 / 2; border-radius: 6px; overflow: hidden;
+    background: #090f0d; border: 1px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #5b7266;
+  }
+  .slot-thumb img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+  .slot-title { font-size: 11px; font-weight: 700; display: flex; justify-content: space-between; }
+  .slot-time { font-size: 9.5px; color: var(--muted); min-height: 13px; }
+  .slot-btns { display: flex; gap: 4px; }
+  .slot-btns button { flex: 1; padding: 4px 5px; font-size: 10px; border-radius: 6px; }
+
+  .section-label {
+    font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .02em; margin-top: 2px;
+  }
+  .bak-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(15,23,20,0.62); font-size: 11px;
+  }
+  .bak-meta { color: var(--muted); font-size: 10px; margin-top: 1px; }
+
+  /* Controls Settings Tab */
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(15,23,20,0.68);
+  }
+  .setting-row .label { font-size: 12.5px; font-weight: 600; }
+  .setting-row .sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .seg-group { display: flex; gap: 5px; }
+  .seg-btn {
+    padding: 5px 11px; border-radius: 8px; font-size: 11px; font-weight: 700;
+    border: 1px solid var(--border); background: #1a2a23; color: var(--muted); cursor: pointer;
+  }
+  .seg-btn.active { background: rgba(82,196,127,0.22); border-color: var(--accent); color: #b6f9cf; }
+  input[type="range"] { width: 120px; accent-color: var(--accent); }
 
   /* Game Screen */
   #game-screen {
@@ -85,27 +185,53 @@
   }
   .topbar {
     position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 6px; z-index: 20;
-    background: rgba(0,0,0,0.45); padding: 4px 8px; border-radius: 999px;
+    display: flex; gap: 5px; z-index: 20;
+    background: rgba(0,0,0,0.48); padding: 4px 7px; border-radius: 999px;
     backdrop-filter: blur(4px);
   }
   .topbar button {
-    border: 1px solid rgba(255,255,255,0.2); background: rgba(20,30,25,0.72);
-    color: #fff; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.22); background: rgba(20,30,25,0.78);
+    color: #fff; font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 999px; cursor: pointer;
+  }
+  .topbar button.ff-active {
+    background: rgba(232,179,75,0.28); border-color: #ffd479; color: #ffe29f;
   }
   #toast {
     position: absolute; top: 46px; left: 50%; transform: translateX(-50%);
-    background: rgba(16,28,22,0.9); border: 1px solid var(--accent-dim);
+    background: rgba(16,28,22,0.92); border: 1px solid var(--accent-dim);
     color: var(--text); font-size: 12px; padding: 5px 12px; border-radius: 8px;
-    opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 25;
+    opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 35;
   }
+
+  /* In-Game 3-Slot State Drawer */
+  #state-modal {
+    display: none; position: fixed; inset: 0; z-index: 40;
+    background: rgba(6, 12, 9, 0.72); backdrop-filter: blur(3px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  #state-modal.open { display: flex; }
+  .modal-card {
+    width: min(560px, 95vw); background: rgba(20, 32, 27, 0.97);
+    border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; }
+  .modal-head h3 { margin: 0; font-size: 15px; }
 
   /* Virtual GBA Gamepad */
   .pad-left, .pad-right {
     position: absolute; bottom: 18px; z-index: 15; pointer-events: auto;
+    opacity: var(--pad-opacity);
+    transition: opacity .15s;
   }
-  .pad-left { left: 18px; width: 150px; height: 150px; }
-  .pad-right { right: 18px; width: 150px; height: 130px; }
+  .pad-left {
+    left: 18px; width: 150px; height: 150px;
+    transform: scale(var(--pad-scale)); transform-origin: bottom left;
+  }
+  .pad-right {
+    right: 18px; width: 150px; height: 130px;
+    transform: scale(var(--pad-scale)); transform-origin: bottom right;
+  }
   .gba-btn {
     position: absolute; display: flex; align-items: center; justify-content: center;
     background: rgba(255,255,255,0.16); border: 1.5px solid rgba(255,255,255,0.3);
@@ -123,19 +249,20 @@
 
   .shoulder {
     position: absolute; top: 10px; width: 88px; height: 36px; border-radius: 10px; z-index: 15;
+    opacity: var(--pad-opacity);
   }
   .btn-l { left: 14px; }
   .btn-r { right: 14px; }
 
   .meta-row {
     position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 14px; z-index: 15;
+    display: flex; gap: 14px; z-index: 15; opacity: var(--pad-opacity);
   }
   .meta-btn {
     position: static; width: 72px; height: 28px; border-radius: 999px; font-size: 11px;
   }
 
-  /* Live Stamina / Fatigue HUD Overlay */
+  /* Live Stamina / Fatigue HUD Overlay (HTML fallback) */
   #hud-overlay {
     display: none; position: absolute; top: 54px; left: 14px; z-index: 18;
     width: 158px; padding: 8px 10px; border-radius: 10px;
@@ -167,12 +294,16 @@
 <div id="launcher">
   <div class="card hero">
     <div>
-      <span class="badge">GBA • A4NI • SINGLE-THREAD WASM</span>
-      <h1>Harvest Moon:<br/>Friends of Mineral Town</h1>
+      <span class="badge">LAUNCHER v2.1 • A4NI • OFFLINE</span>
+      <h1>Harvest Moon:<br/>Mineral Town</h1>
       <p class="subtitle">
-        Launcher mandiri berbasis core <b>mGBA WebAssembly</b> (tanpa SharedArrayBuffer,
-        kompatibel penuh di Android WebView) dengan dukungan <b>Mod Loader (.ips)</b>.
+        Launcher mandiri berbasis <b>mGBA WASM</b> dengan mod <b>Nuansa Indonesia</b>,
+        <b>HUD v7</b>, <b>Waktu Santai</b>, <b>Mod Studio</b>, 3 slot save state, dan auto-backup <code>.sav</code>.
       </p>
+      <div class="hero-stats">
+        <div id="hero-save-pill" class="pill-info">💾 Mengecek save...</div>
+        <div id="hero-conflict-pill" class="pill-info">🔍 Mengecek konflik mod...</div>
+      </div>
     </div>
     <div>
       <button id="play-btn" class="btn-play">▶ Mainkan Game</button>
@@ -180,19 +311,76 @@
     </div>
   </div>
 
-  <div class="card mods-panel">
-    <div class="mods-header">
-      <h2>🧩 Mod Loader (.ips)</h2>
-      <button id="import-mod-btn" class="btn-small">+ Import .ips</button>
-      <input id="mod-file-input" type="file" accept=".ips" style="display:none" />
+  <div class="card right-panel">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="mods">🧩 Mod (.ips)</button>
+      <button class="tab-btn" data-tab="saves">💾 Save &amp; State</button>
+      <button class="tab-btn" data-tab="controls">⚙️ Kontrol</button>
     </div>
-    <div id="mod-list" class="mod-list"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap">
-      <div id="save-status" style="font-size:11px;color:var(--muted)">💾 Mengecek save...</div>
-      <div style="display:flex;gap:6px">
-        <button id="import-sav-btn" class="btn-small">📥 Import .sav</button>
-        <button id="export-sav-btn" class="btn-small">📤 Export .sav</button>
-        <input id="sav-file-input" type="file" accept=".sav,.srm,.bin,*/*" style="display:none" />
+
+    <!-- TAB 1: MODS -->
+    <div id="tab-mods" class="tab-pane active">
+      <div class="pane-header">
+        <h2>Daftar Mod (tersimpan otomatis)</h2>
+        <div style="display:flex;gap:5px">
+          <button id="open-studio-btn" class="btn-small btn-accent" onclick="location.href='./studio.html'">🛠 Studio</button>
+          <button id="import-mod-btn" class="btn-small">+ Import .ips</button>
+          <input id="mod-file-input" type="file" accept=".ips" style="display:none" />
+        </div>
+      </div>
+      <div id="conflict-box">🔍 Memeriksa kompatibilitas mod...</div>
+      <div id="mod-list" class="scroll-list"></div>
+    </div>
+
+    <!-- TAB 2: SAVES & STATES -->
+    <div id="tab-saves" class="tab-pane">
+      <div class="pane-header">
+        <h2 id="save-status">💾 Mengecek save...</h2>
+        <div style="display:flex;gap:5px">
+          <button id="import-sav-btn" class="btn-small">📥 Import .sav</button>
+          <button id="export-sav-btn" class="btn-small">📤 Export .sav</button>
+          <input id="sav-file-input" type="file" accept=".sav,.srm,.bin,*/*" style="display:none" />
+        </div>
+      </div>
+      <div class="scroll-list">
+        <div class="section-label">Save State (3 Slot + Thumbnail)</div>
+        <div id="launcher-slot-grid" class="slot-grid"></div>
+        <div class="section-label" style="margin-top:6px">Auto-Backup .sav Bergilir (3 Snapshot)</div>
+        <div id="backup-list" style="display:flex;flex-direction:column;gap:5px"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CONTROLS -->
+    <div id="tab-controls" class="tab-pane">
+      <div class="pane-header">
+        <h2>Pengaturan Gameplay &amp; Tombol</h2>
+      </div>
+      <div class="scroll-list">
+        <div class="setting-row">
+          <div>
+            <div class="label">Kecepatan Default</div>
+            <div class="sub">Bisa diganti langsung lewat tombol 1×/2×/3× di dalam game</div>
+          </div>
+          <div class="seg-group" id="speed-group">
+            <button class="seg-btn" data-speed="1">1×</button>
+            <button class="seg-btn" data-speed="2">2×</button>
+            <button class="seg-btn" data-speed="3">3×</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="label">Ukuran Tombol Virtual</div>
+            <div class="sub" id="pad-scale-label">100%</div>
+          </div>
+          <input id="pad-scale-range" type="range" min="80" max="120" step="5" value="100" />
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="label">Transparansi Tombol</div>
+            <div class="sub" id="pad-opacity-label">100%</div>
+          </div>
+          <input id="pad-opacity-range" type="range" min="30" max="100" step="5" value="100" />
+        </div>
       </div>
     </div>
   </div>
@@ -202,9 +390,9 @@
   <div id="stage"></div>
   <div class="topbar">
     <button id="tb-menu">Menu</button>
+    <button id="tb-ff" title="Fast Forward">1×</button>
     <button id="tb-hud">HUD</button>
-    <button id="tb-save">Save</button>
-    <button id="tb-load">Load</button>
+    <button id="tb-states">State</button>
     <button id="tb-mute">🔊</button>
   </div>
   <div id="hud-overlay">
@@ -218,6 +406,20 @@
     </div>
   </div>
   <div id="toast"></div>
+
+  <!-- In-Game 3-Slot Save State Modal -->
+  <div id="state-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>💾 Save State (3 Slot)</h3>
+        <div style="display:flex;gap:6px">
+          <button id="modal-flush-sav" class="btn-small btn-accent">Simpan .sav</button>
+          <button id="modal-close" class="btn-small">Tutup</button>
+        </div>
+      </div>
+      <div id="game-slot-grid" class="slot-grid"></div>
+    </div>
+  </div>
 
   <div class="gba-btn shoulder btn-l" data-code="KeyA">L</div>
   <div class="gba-btn shoulder btn-r" data-code="KeyS">R</div>
@@ -243,15 +445,19 @@
 <script type="module">
 import MgbaSDK from './mgba/mgba.sdk.js';
 
-const mods = [
+const CONFIG_FILE = 'launcher_config.json';
+const CONFIG_LS_KEY = 'fomt_launcher_v2_config';
+const NUM_STATE_SLOTS = 3;
+
+const BUILTIN_MODS = [
   {
     id: 'builtin-stamina-ips',
-    name: 'Stamina & Fatigue Bar (In-Game v6)',
-    desc: 'Support semua save & Power Berry, auto-hide di menu, bebas kedip',
+    name: 'Stamina, Fatigue & Air HUD (v7)',
+    desc: 'Frame kayu/krem 64x32 dengan bar Stamina, Lelah & Air Siram, auto-hide di menu',
     kind: 'ips',
     url: './mods/fomt_stamina_hud.ips',
     enabled: true,
-    bytes: null,
+    builtin: true,
   },
   {
     id: 'builtin-nuansa-id',
@@ -260,7 +466,16 @@ const mods = [
     kind: 'ips',
     url: './mods/fomt_nuansa_id.ips',
     enabled: true,
-    bytes: null,
+    builtin: true,
+  },
+  {
+    id: 'builtin-waktu-santai',
+    name: 'Waktu Lebih Santai (1.5×)',
+    desc: 'Jam game 1.52× lebih santai (25 → 38 frame/menit), cocok buat berkebun tenang',
+    kind: 'ips',
+    url: './mods/fomt_waktu_santai.ips',
+    enabled: true,
+    builtin: true,
   },
   {
     id: 'builtin-hud',
@@ -269,7 +484,7 @@ const mods = [
     kind: 'hud',
     url: null,
     enabled: false,
-    bytes: null,
+    builtin: true,
   },
   {
     id: 'builtin-example',
@@ -278,73 +493,28 @@ const mods = [
     kind: 'ips',
     url: './mods/example_mod.ips',
     enabled: false,
-    bytes: null,
+    builtin: true,
   },
 ];
+
+let mods = BUILTIN_MODS.map((m) => ({ ...m, bytes: null }));
+let config = {
+  modEnabled: {},
+  customMods: [],
+  defaultSpeed: 1,
+  padScale: 100,
+  padOpacity: 100,
+};
 
 let play = null;
 let muted = false;
 let hudEnabled = false;
+let currentSpeed = 1;
 let hudTimer = null;
 let sramTimer = null;
-
-window.__flushFomtSaves = () => {
-  if (play) {
-    try { play.flushSaves(); } catch (_) {}
-  }
-};
-
-const statusEl = document.getElementById('status');
-const playBtn = document.getElementById('play-btn');
-const modListEl = document.getElementById('mod-list');
-const toastEl = document.getElementById('toast');
-const stageEl = document.getElementById('stage');
-
-function showToast(msg) {
-  toastEl.textContent = msg;
-  toastEl.style.opacity = '1';
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => { toastEl.style.opacity = '0'; }, 1600);
-}
-
-function renderMods() {
-  modListEl.innerHTML = '';
-  mods.forEach((m) => {
-    const row = document.createElement('label');
-    row.className = 'mod-item';
-    row.innerHTML = `
-      <div>
-        <div class="name">${m.name}</div>
-        <div class="desc">${m.desc}</div>
-      </div>
-      <input class="toggle" type="checkbox" ${m.enabled ? 'checked' : ''} />
-    `;
-    row.querySelector('input').addEventListener('change', (e) => {
-      m.enabled = e.target.checked;
-    });
-    modListEl.appendChild(row);
-  });
-}
-
-document.getElementById('import-mod-btn').addEventListener('click', () => {
-  document.getElementById('mod-file-input').click();
-});
-
-document.getElementById('mod-file-input').addEventListener('change', async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const buf = new Uint8Array(await file.arrayBuffer());
-  mods.push({
-    id: 'user-' + Date.now(),
-    name: file.name,
-    desc: `Custom IPS patch (${buf.length} byte)`,
-    url: null,
-    enabled: true,
-    bytes: buf,
-  });
-  renderMods();
-  e.target.value = '';
-});
+let conflictReport = { ok: true, pairs: [], conflictingIds: new Set(), checksumOnly: false };
+const patchCache = new Map();
+const thumbUrls = new Map();
 
 function bytesToBase64(bytes) {
   let bin = '';
@@ -361,91 +531,234 @@ function base64ToBytes(b64) {
   return out;
 }
 
-const saveStatusEl = document.getElementById('save-status');
-function updateSaveStatus() {
-  try {
-    if (window.AndroidSave) {
-      const b64 = window.AndroidSave.loadFile('sram.bin');
-      if (b64 && b64.length > 0) {
-        const bytes = Math.floor((b64.length * 3) / 4);
-        saveStatusEl.textContent = `💾 Save aktif (${Math.round(bytes / 1024)} KB)`;
-        saveStatusEl.style.color = '#7be6a5';
-        return;
-      }
-    }
-  } catch (_) {}
-  saveStatusEl.textContent = '💾 Belum ada save game';
-  saveStatusEl.style.color = 'var(--muted)';
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
 }
 
-document.getElementById('import-sav-btn').addEventListener('click', () => {
-  document.getElementById('sav-file-input').click();
-});
-
-document.getElementById('sav-file-input').addEventListener('change', async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+function fmtTime(ms) {
+  if (!ms) return '';
   try {
-    const raw = new Uint8Array(await file.arrayBuffer());
-    if (raw.length < 32768) {
-      statusEl.textContent = `File save terlalu kecil (${raw.length} B). Butuh .sav GBA min 32 KB.`;
-      e.target.value = '';
-      return;
-    }
-    // Trim 64KB/128KB VBA/MyBoy saves cleanly to 32KB SRAM_V113
-    const sram = raw.length > 32768 ? raw.slice(0, 32768) : raw;
-    if (window.AndroidSave) {
-      const ok = window.AndroidSave.saveFile('sram.bin', bytesToBase64(sram));
-      if (!ok) throw new Error('Gagal menulis ke penyimpanan aplikasi');
-      // Also clear old save state so user doesn't accidentally load stale state
-      try { window.AndroidSave.deleteFile('slot_0.state'); } catch (_) {}
-    } else if (navigator.storage?.getDirectory) {
-      let dir = await navigator.storage.getDirectory();
-      dir = await dir.getDirectoryHandle('mgba', { create: true });
-      dir = await dir.getDirectoryHandle('fomt-a4ni', { create: true });
-      const fh = await dir.getFileHandle('sram.bin', { create: true });
-      const w = await fh.createWritable();
-      await w.write(sram);
-      await w.close();
-    }
-    updateSaveStatus();
-    statusEl.textContent = `Save '${file.name}' berhasil di-import (${Math.round(sram.length / 1024)} KB)! Tekan Mainkan Game → Lanjut.`;
-    showToast('Save berhasil di-import!');
-  } catch (err) {
-    statusEl.textContent = 'Gagal import save: ' + (err?.message || err);
-  } finally {
-    e.target.value = '';
+    return new Date(ms).toLocaleString('id-ID', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
+  } catch {
+    return new Date(ms).toLocaleTimeString();
   }
-});
+}
 
-document.getElementById('export-sav-btn').addEventListener('click', () => {
+/* ---------- Persistent Config & Custom Mods ---------- */
+function readFileB64(name) {
   try {
-    let b64 = '';
-    if (window.AndroidSave) b64 = window.AndroidSave.loadFile('sram.bin') || '';
-    if (!b64) {
-      statusEl.textContent = 'Belum ada file save untuk di-export.';
-      return;
+    if (window.AndroidSave) return window.AndroidSave.loadFile(name) || '';
+  } catch (_) {}
+  return '';
+}
+
+function writeFileB64(name, b64) {
+  try {
+    if (window.AndroidSave) return !!window.AndroidSave.saveFile(name, b64);
+  } catch (_) {}
+  return false;
+}
+
+function deleteStoredFile(name) {
+  try {
+    if (window.AndroidSave) return !!window.AndroidSave.deleteFile(name);
+  } catch (_) {}
+  return false;
+}
+
+function saveConfig() {
+  const modEnabled = {};
+  for (const m of mods) modEnabled[m.id] = !!m.enabled;
+  config.modEnabled = modEnabled;
+  const json = JSON.stringify(config);
+  try { localStorage.setItem(CONFIG_LS_KEY, json); } catch (_) {}
+  try {
+    const enc = new TextEncoder().encode(json);
+    writeFileB64(CONFIG_FILE, bytesToBase64(enc));
+  } catch (_) {}
+}
+
+function loadConfig() {
+  let loaded = null;
+  try {
+    const b64 = readFileB64(CONFIG_FILE);
+    if (b64) loaded = JSON.parse(new TextDecoder().decode(base64ToBytes(b64)));
+  } catch (_) {}
+  if (!loaded) {
+    try {
+      const raw = localStorage.getItem(CONFIG_LS_KEY);
+      if (raw) loaded = JSON.parse(raw);
+    } catch (_) {}
+  }
+  if (loaded && typeof loaded === 'object') {
+    config = {
+      modEnabled: loaded.modEnabled && typeof loaded.modEnabled === 'object' ? loaded.modEnabled : {},
+      customMods: Array.isArray(loaded.customMods) ? loaded.customMods : [],
+      defaultSpeed: [1, 2, 3].includes(loaded.defaultSpeed) ? loaded.defaultSpeed : 1,
+      padScale: Number(loaded.padScale) || 100,
+      padOpacity: Number(loaded.padOpacity) || 100,
+    };
+  }
+  // Rebuild mod list from built-ins + persisted custom mods
+  mods = BUILTIN_MODS.map((m) => ({
+    ...m,
+    enabled: m.id in config.modEnabled ? !!config.modEnabled[m.id] : m.enabled,
+    bytes: null,
+  }));
+  for (const cm of config.customMods) {
+    let bytes = null;
+    try {
+      const b64 = readFileB64(cm.fileName) || localStorage.getItem('fomt_ips_' + cm.id) || '';
+      if (b64) bytes = base64ToBytes(b64);
+    } catch (_) {}
+    if (!bytes) continue;
+    mods.push({
+      id: cm.id,
+      name: cm.name,
+      desc: cm.desc || `Custom IPS patch (${bytes.length} byte)`,
+      kind: 'ips',
+      url: null,
+      fileName: cm.fileName,
+      enabled: cm.id in config.modEnabled ? !!config.modEnabled[cm.id] : true,
+      builtin: false,
+      bytes,
+    });
+  }
+  currentSpeed = config.defaultSpeed;
+}
+
+function applyControlPrefs() {
+  const scale = Math.max(80, Math.min(120, Number(config.padScale) || 100));
+  const opacity = Math.max(30, Math.min(100, Number(config.padOpacity) || 100));
+  document.documentElement.style.setProperty('--pad-scale', (scale / 100).toFixed(2));
+  document.documentElement.style.setProperty('--pad-opacity', (opacity / 100).toFixed(2));
+  document.getElementById('pad-scale-range').value = String(scale);
+  document.getElementById('pad-scale-label').textContent = `${scale}%`;
+  document.getElementById('pad-opacity-range').value = String(opacity);
+  document.getElementById('pad-opacity-label').textContent = `${opacity}%`;
+  document.querySelectorAll('#speed-group .seg-btn').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.speed) === config.defaultSpeed);
+  });
+  updateFfButton();
+}
+
+function updateFfButton() {
+  const ffBtn = document.getElementById('tb-ff');
+  ffBtn.textContent = `${currentSpeed}×`;
+  ffBtn.classList.toggle('ff-active', currentSpeed > 1);
+}
+
+/* ---------- IPS Parsing, Conflict Detection & Patching ---------- */
+function parseIpsMap(patchBytes) {
+  const sig = String.fromCharCode(...patchBytes.slice(0, 5));
+  if (sig !== 'PATCH') throw new Error('Header IPS tidak valid');
+  const map = new Map();
+  let pos = 5;
+  while (pos + 3 <= patchBytes.length) {
+    if (patchBytes[pos] === 0x45 && patchBytes[pos + 1] === 0x4F && patchBytes[pos + 2] === 0x46) break;
+    const offset = (patchBytes[pos] << 16) | (patchBytes[pos + 1] << 8) | patchBytes[pos + 2];
+    pos += 3;
+    const size = (patchBytes[pos] << 8) | patchBytes[pos + 1];
+    pos += 2;
+    if (size === 0) {
+      const rleLen = (patchBytes[pos] << 8) | patchBytes[pos + 1];
+      const val = patchBytes[pos + 2];
+      pos += 3;
+      for (let k = 0; k < rleLen; k++) map.set(offset + k, val);
+    } else {
+      for (let k = 0; k < size; k++) map.set(offset + k, patchBytes[pos + k]);
+      pos += size;
     }
-    const bytes = base64ToBytes(b64);
-    if (window.AndroidSave && window.AndroidSave.exportToDownloads) {
-      const savedPath = window.AndroidSave.exportToDownloads('fomt_a4ni_save.sav', b64);
-      if (savedPath) {
-        statusEl.textContent = `Save di-export ke ${savedPath} (${Math.round(bytes.length / 1024)} KB)`;
-        showToast('Save tersimpan di Download!');
-        return;
+  }
+  return map;
+}
+
+async function getModBytes(m) {
+  if (m.bytes) return m.bytes;
+  if (patchCache.has(m.id)) return patchCache.get(m.id);
+  if (!m.url) return null;
+  const resp = await fetch(m.url);
+  if (!resp.ok) throw new Error('Gagal memuat ' + m.url);
+  const bytes = new Uint8Array(await resp.arrayBuffer());
+  patchCache.set(m.id, bytes);
+  return bytes;
+}
+
+async function checkConflicts() {
+  const box = document.getElementById('conflict-box');
+  const heroPill = document.getElementById('hero-conflict-pill');
+  const activeIps = mods.filter((m) => m.enabled && m.kind === 'ips');
+  if (activeIps.length === 0) {
+    conflictReport = { ok: true, pairs: [], conflictingIds: new Set(), checksumOnly: false };
+    box.className = '';
+    box.textContent = 'Mode vanilla A4NI (tidak ada mod IPS aktif).';
+    heroPill.className = 'pill-info';
+    heroPill.textContent = '🧩 Vanilla (0 mod IPS aktif)';
+    return conflictReport;
+  }
+
+  const parsed = [];
+  for (const m of activeIps) {
+    try {
+      const bytes = await getModBytes(m);
+      if (bytes) parsed.push({ mod: m, map: parseIpsMap(bytes) });
+    } catch (e) {
+      box.className = 'warn';
+      box.textContent = `⚠️ Gagal membaca ${m.name}: ${e.message}`;
+      return conflictReport;
+    }
+  }
+
+  const pairs = [];
+  const conflictingIds = new Set();
+  let checksumOnly = false;
+  for (let i = 0; i < parsed.length; i++) {
+    for (let j = i + 1; j < parsed.length; j++) {
+      const a = parsed[i];
+      const b = parsed[j];
+      const [small, big] = a.map.size <= b.map.size ? [a, b] : [b, a];
+      const diffOffsets = [];
+      for (const [off, val] of small.map.entries()) {
+        if (!big.map.has(off)) continue;
+        if (off === 0xBD) {
+          checksumOnly = true;
+          continue;
+        }
+        if (big.map.get(off) !== val) {
+          diffOffsets.push(off);
+        }
+      }
+      if (diffOffsets.length > 0) {
+        conflictingIds.add(a.mod.id);
+        conflictingIds.add(b.mod.id);
+        pairs.push({ a: a.mod.name, b: b.mod.name, offsets: diffOffsets });
       }
     }
-    const blob = new Blob([bytes], { type: 'application/octet-stream' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'fomt_a4ni_save.sav';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    statusEl.textContent = `Save di-export: fomt_a4ni_save.sav (${Math.round(bytes.length / 1024)} KB)`;
-  } catch (err) {
-    statusEl.textContent = 'Gagal export save: ' + (err?.message || err);
   }
-});
+
+  conflictReport = { ok: pairs.length === 0, pairs, conflictingIds, checksumOnly };
+  if (pairs.length === 0) {
+    const chkNote = checksumOnly ? ' (checksum 0xBD aman)' : '';
+    box.className = 'ok';
+    box.textContent = `✅ Tidak ada bentrok byte antar ${activeIps.length} mod IPS aktif${chkNote}.`;
+    heroPill.className = 'pill-info ok';
+    heroPill.textContent = `✅ ${activeIps.length} mod IPS aktif • 0 bentrok`;
+  } else {
+    const summary = pairs
+      .map((p) => `${p.a} ↔ ${p.b} (${p.offsets.length} byte: ${p.offsets.slice(0, 3).map((x) => '0x' + x.toString(16).toUpperCase()).join(', ')}${p.offsets.length > 3 ? '…' : ''})`)
+      .join(' | ');
+    box.className = 'warn';
+    box.textContent = `⚠️ Bentrok terdeteksi: ${summary}`;
+    heroPill.className = 'pill-info warn';
+    heroPill.textContent = `⚠️ ${pairs.length} pasangan mod bentrok`;
+  }
+  renderModItemsOnly();
+  return conflictReport;
+}
 
 function applyIps(origBytes, patchBytes) {
   const sig = String.fromCharCode(...patchBytes.slice(0, 5));
@@ -453,14 +766,14 @@ function applyIps(origBytes, patchBytes) {
   let out = new Uint8Array(origBytes);
   let pos = 5;
   while (pos + 3 <= patchBytes.length) {
-    if (patchBytes[pos] === 0x45 && patchBytes[pos+1] === 0x4F && patchBytes[pos+2] === 0x46) break;
-    const offset = (patchBytes[pos] << 16) | (patchBytes[pos+1] << 8) | patchBytes[pos+2];
+    if (patchBytes[pos] === 0x45 && patchBytes[pos + 1] === 0x4F && patchBytes[pos + 2] === 0x46) break;
+    const offset = (patchBytes[pos] << 16) | (patchBytes[pos + 1] << 8) | patchBytes[pos + 2];
     pos += 3;
-    const size = (patchBytes[pos] << 8) | patchBytes[pos+1];
+    const size = (patchBytes[pos] << 8) | patchBytes[pos + 1];
     pos += 2;
     if (size === 0) {
-      const rleLen = (patchBytes[pos] << 8) | patchBytes[pos+1];
-      const val = patchBytes[pos+2];
+      const rleLen = (patchBytes[pos] << 8) | patchBytes[pos + 1];
+      const val = patchBytes[pos + 2];
       pos += 3;
       if (offset + rleLen > out.length) {
         const grown = new Uint8Array(offset + rleLen);
@@ -481,6 +794,410 @@ function applyIps(origBytes, patchBytes) {
   return out;
 }
 
+/* ---------- UI Helpers ---------- */
+const statusEl = document.getElementById('status');
+const playBtn = document.getElementById('play-btn');
+const modListEl = document.getElementById('mod-list');
+const toastEl = document.getElementById('toast');
+const stageEl = document.getElementById('stage');
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.style.opacity = '1';
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { toastEl.style.opacity = '0'; }, 1800);
+}
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === `tab-${target}`));
+    if (target === 'saves') {
+      updateSaveStatus();
+      renderSaveSlots('launcher-slot-grid', false);
+      renderBackups();
+    }
+  });
+});
+
+function renderModItemsOnly() {
+  modListEl.innerHTML = '';
+  mods.forEach((m) => {
+    const isConflict = m.enabled && conflictReport.conflictingIds.has(m.id);
+    const row = document.createElement('div');
+    row.className = 'mod-item' + (isConflict ? ' conflict' : '');
+    row.innerHTML = `
+      <div class="info">
+        <div class="name">
+          <span>${escHtml(m.name)}</span>
+          ${isConflict ? '<span class="tag warn">BENTROK</span>' : ''}
+          ${!m.builtin ? '<span class="tag">CUSTOM</span>' : ''}
+        </div>
+        <div class="desc">${escHtml(m.desc)}</div>
+      </div>
+      <div class="mod-actions">
+        ${!m.builtin ? '<button class="btn-small btn-danger del-mod" title="Hapus mod">🗑</button>' : ''}
+        <input class="toggle" type="checkbox" ${m.enabled ? 'checked' : ''} />
+      </div>
+    `;
+    row.querySelector('.toggle').addEventListener('change', (e) => {
+      m.enabled = e.target.checked;
+      saveConfig();
+      void checkConflicts();
+    });
+    const delBtn = row.querySelector('.del-mod');
+    if (delBtn) {
+      delBtn.addEventListener('click', () => {
+        if (m.fileName) deleteStoredFile(m.fileName);
+        try { localStorage.removeItem('fomt_ips_' + m.id); } catch (_) {}
+        config.customMods = config.customMods.filter((cm) => cm.id !== m.id);
+        mods = mods.filter((x) => x.id !== m.id);
+        saveConfig();
+        void checkConflicts();
+        showToast(`Mod "${m.name}" dihapus`);
+      });
+    }
+    modListEl.appendChild(row);
+  });
+}
+
+function renderMods() {
+  renderModItemsOnly();
+  void checkConflicts();
+}
+
+document.getElementById('import-mod-btn').addEventListener('click', () => {
+  document.getElementById('mod-file-input').click();
+});
+
+document.getElementById('mod-file-input').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    parseIpsMap(buf); // Validate IPS header right away
+    const id = 'user-' + Date.now();
+    const fileName = `mod_${id}.ips`;
+    const b64 = bytesToBase64(buf);
+    const savedNative = writeFileB64(fileName, b64);
+    if (!savedNative && b64.length < 1500000) {
+      try { localStorage.setItem('fomt_ips_' + id, b64); } catch (_) {}
+    }
+    const entry = {
+      id,
+      name: file.name,
+      desc: `Custom IPS patch (${buf.length.toLocaleString('id-ID')} byte)`,
+      fileName,
+      size: buf.length,
+    };
+    config.customMods.push(entry);
+    mods.push({ ...entry, kind: 'ips', url: null, enabled: true, builtin: false, bytes: buf });
+    saveConfig();
+    renderMods();
+    showToast(`Mod "${file.name}" disimpan!`);
+  } catch (err) {
+    statusEl.textContent = 'File IPS tidak valid: ' + (err?.message || err);
+    showToast('Header IPS tidak valid!');
+  } finally {
+    e.target.value = '';
+  }
+});
+
+/* ---------- Save Status, Rolling Backups & 3 Save State Slots ---------- */
+function readBackupMeta() {
+  try {
+    const raw = readFileB64('sram_bak_meta.json');
+    if (!raw) return [];
+    const arr = JSON.parse(new TextDecoder().decode(base64ToBytes(raw)));
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function pushManualBackup(b64, sizeBytes) {
+  if (!b64 || !window.AndroidSave) return;
+  try {
+    const b1 = readFileB64('sram_bak_1.bin');
+    if (b1) writeFileB64('sram_bak_2.bin', b1);
+    const b0 = readFileB64('sram_bak_0.bin');
+    if (b0) writeFileB64('sram_bak_1.bin', b0);
+    writeFileB64('sram_bak_0.bin', b64);
+    const nextMeta = [{ at: Date.now(), size: sizeBytes }, ...readBackupMeta().slice(0, 2)];
+    writeFileB64('sram_bak_meta.json', bytesToBase64(new TextEncoder().encode(JSON.stringify(nextMeta))));
+  } catch (_) {}
+}
+
+function updateSaveStatus() {
+  const el = document.getElementById('save-status');
+  const pill = document.getElementById('hero-save-pill');
+  try {
+    const b64 = readFileB64('sram.bin');
+    if (b64 && b64.length > 0) {
+      const bytes = Math.floor((b64.length * 3) / 4);
+      let ts = '';
+      if (window.AndroidSave?.getFileModified) {
+        const mod = Number(window.AndroidSave.getFileModified('sram.bin'));
+        if (mod > 0) ts = ` • ${fmtTime(mod)}`;
+      }
+      el.textContent = `💾 Save aktif (${Math.round(bytes / 1024)} KB)${ts}`;
+      el.style.color = '#7be6a5';
+      pill.className = 'pill-info ok';
+      pill.textContent = `💾 Save aktif (${Math.round(bytes / 1024)} KB)${ts}`;
+      return;
+    }
+  } catch (_) {}
+  el.textContent = '💾 Belum ada save game';
+  el.style.color = 'var(--muted)';
+  pill.className = 'pill-info';
+  pill.textContent = '💾 Belum ada save (.sav)';
+}
+
+function getSlotMeta(slot) {
+  if (play) {
+    try {
+      const info = play.states.get(slot);
+      if (info.savedAt) {
+        let thumbUrl = thumbUrls.get(slot) || '';
+        if (info.thumbnail) {
+          if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+          thumbUrl = URL.createObjectURL(info.thumbnail);
+          thumbUrls.set(slot, thumbUrl);
+        }
+        return { exists: true, at: info.savedAt.getTime(), thumbUrl };
+      }
+    } catch (_) {}
+  }
+  const st = readFileB64(`slot_${slot}.state`);
+  if (!st) return { exists: false, at: 0, thumbUrl: '' };
+  let at = 0;
+  try {
+    if (window.AndroidSave?.getFileModified) {
+      at = Number(window.AndroidSave.getFileModified(`slot_${slot}.state`)) || 0;
+    }
+  } catch (_) {}
+  const pngB64 = readFileB64(`slot_${slot}.png`);
+  const thumbUrl = pngB64 ? `data:image/png;base64,${pngB64}` : '';
+  return { exists: true, at, thumbUrl };
+}
+
+function renderSaveSlots(containerId, inGame) {
+  const grid = document.getElementById(containerId);
+  if (!grid) return;
+  grid.innerHTML = '';
+  for (let slot = 0; slot < NUM_STATE_SLOTS; slot++) {
+    const info = getSlotMeta(slot);
+    const card = document.createElement('div');
+    card.className = 'slot-card';
+    card.innerHTML = `
+      <div class="slot-thumb">${info.thumbUrl ? `<img src="${info.thumbUrl}" alt="Slot ${slot + 1}" />` : 'Kosong'}</div>
+      <div class="slot-title"><span>Slot ${slot + 1}</span><span style="color:${info.exists ? '#7be6a5' : 'var(--muted)'}">${info.exists ? '●' : '○'}</span></div>
+      <div class="slot-time">${info.exists ? (fmtTime(info.at) || 'Tersimpan') : 'Belum dipakai'}</div>
+      <div class="slot-btns">
+        ${inGame ? `<button class="btn-small btn-accent act-save">Save</button>` : ''}
+        <button class="btn-small act-load" ${!info.exists || !play ? 'disabled style="opacity:.45"' : ''}>Load</button>
+        ${!inGame ? `<button class="btn-small btn-danger act-del" ${!info.exists ? 'disabled style="opacity:.45"' : ''}>🗑</button>` : ''}
+      </div>
+    `;
+    const saveBtn = card.querySelector('.act-save');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', async () => {
+        if (!play) return;
+        try {
+          await play.flushSaves();
+          await play.states.save(slot, { thumbnail: await play.snapshot() });
+          renderSaveSlots('game-slot-grid', true);
+          renderSaveSlots('launcher-slot-grid', false);
+          updateSaveStatus();
+          showToast(`State disimpan ke Slot ${slot + 1}!`);
+        } catch (e) {
+          showToast('Save gagal: ' + (e?.message || ''));
+        }
+      });
+    }
+    const loadBtn = card.querySelector('.act-load');
+    if (loadBtn) {
+      loadBtn.addEventListener('click', () => {
+        if (!play) return;
+        const ok = play.states.load(slot);
+        showToast(ok ? `Slot ${slot + 1} dimuat!` : 'Slot kosong / gagal dimuat');
+        if (ok && inGame) {
+          closeStateModal();
+        } else if (ok && !inGame) {
+          document.getElementById('launcher').style.display = 'none';
+          document.getElementById('game-screen').style.display = 'block';
+          play.resume('menu');
+          startHudPolling();
+        }
+      });
+    }
+    const delBtn = card.querySelector('.act-del');
+    if (delBtn) {
+      delBtn.addEventListener('click', async () => {
+        if (!confirm(`Hapus Save State Slot ${slot + 1}?`)) return;
+        if (play) {
+          try { await play.states.remove(slot); } catch (_) {}
+        }
+        deleteStoredFile(`slot_${slot}.state`);
+        deleteStoredFile(`slot_${slot}.png`);
+        deleteStoredFile(`slot_${slot}.lock`);
+        renderSaveSlots('launcher-slot-grid', false);
+        showToast(`Slot ${slot + 1} dihapus`);
+      });
+    }
+    grid.appendChild(card);
+  }
+}
+
+function renderBackups() {
+  const list = document.getElementById('backup-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const meta = readBackupMeta();
+  let count = 0;
+  for (let i = 0; i < 3; i++) {
+    const fileName = `sram_bak_${i}.bin`;
+    const b64 = readFileB64(fileName);
+    if (!b64) continue;
+    count++;
+    const size = meta[i]?.size || Math.floor((b64.length * 3) / 4);
+    let at = meta[i]?.at || 0;
+    if (!at && window.AndroidSave?.getFileModified) {
+      at = Number(window.AndroidSave.getFileModified(fileName)) || 0;
+    }
+    const row = document.createElement('div');
+    row.className = 'bak-item';
+    row.innerHTML = `
+      <div>
+        <div><b>Backup #${i + 1}</b> (${Math.round(size / 1024)} KB)</div>
+        <div class="bak-meta">${fmtTime(at) || 'Snapshot tersimpan'}</div>
+      </div>
+      <button class="btn-small btn-accent">Pulihkan</button>
+    `;
+    row.querySelector('button').addEventListener('click', () => {
+      if (!confirm(`Pulihkan Backup #${i + 1} sebagai save aktif? Save sekarang akan ikut di-backup dulu.`)) return;
+      const cur = readFileB64('sram.bin');
+      if (cur) pushManualBackup(cur, Math.floor((cur.length * 3) / 4));
+      writeFileB64('sram.bin', b64);
+      updateSaveStatus();
+      renderBackups();
+      showToast(`Backup #${i + 1} dipulihkan! Tekan Mainkan Game.`);
+    });
+    list.appendChild(row);
+  }
+  if (count === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'bak-item';
+    empty.style.color = 'var(--muted)';
+    empty.textContent = 'Belum ada snapshot backup. Otomatis dibuat setiap save berubah.';
+    list.appendChild(empty);
+  }
+}
+
+window.__onFomtBackupUpdated = () => {
+  updateSaveStatus();
+  renderBackups();
+};
+
+document.getElementById('import-sav-btn').addEventListener('click', () => {
+  document.getElementById('sav-file-input').click();
+});
+
+document.getElementById('sav-file-input').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const raw = new Uint8Array(await file.arrayBuffer());
+    if (raw.length < 32768) {
+      statusEl.textContent = `File save terlalu kecil (${raw.length} B). Butuh .sav GBA min 32 KB.`;
+      return;
+    }
+    const sram = raw.length > 32768 ? raw.slice(0, 32768) : raw;
+    if (window.AndroidSave) {
+      const prev = readFileB64('sram.bin');
+      if (prev) pushManualBackup(prev, Math.floor((prev.length * 3) / 4));
+      const ok = writeFileB64('sram.bin', bytesToBase64(sram));
+      if (!ok) throw new Error('Gagal menulis ke penyimpanan aplikasi');
+      for (let s = 0; s < NUM_STATE_SLOTS; s++) {
+        deleteStoredFile(`slot_${s}.state`);
+        deleteStoredFile(`slot_${s}.png`);
+      }
+    } else if (navigator.storage?.getDirectory) {
+      let dir = await navigator.storage.getDirectory();
+      dir = await dir.getDirectoryHandle('mgba', { create: true });
+      dir = await dir.getDirectoryHandle('fomt-a4ni', { create: true });
+      const fh = await dir.getFileHandle('sram.bin', { create: true });
+      const w = await fh.createWritable();
+      await w.write(sram);
+      await w.close();
+    }
+    updateSaveStatus();
+    renderSaveSlots('launcher-slot-grid', false);
+    renderBackups();
+    statusEl.textContent = `Save '${file.name}' berhasil di-import (${Math.round(sram.length / 1024)} KB)!`;
+    showToast('Save berhasil di-import!');
+  } catch (err) {
+    statusEl.textContent = 'Gagal import save: ' + (err?.message || err);
+  } finally {
+    e.target.value = '';
+  }
+});
+
+document.getElementById('export-sav-btn').addEventListener('click', () => {
+  try {
+    const b64 = readFileB64('sram.bin');
+    if (!b64) {
+      statusEl.textContent = 'Belum ada file save untuk di-export.';
+      return;
+    }
+    const bytes = base64ToBytes(b64);
+    if (window.AndroidSave?.exportToDownloads) {
+      const savedPath = window.AndroidSave.exportToDownloads('fomt_a4ni_save.sav', b64);
+      if (savedPath) {
+        statusEl.textContent = `Save di-export ke ${savedPath} (${Math.round(bytes.length / 1024)} KB)`;
+        showToast('Save tersimpan di Download!');
+        return;
+      }
+    }
+    const blob = new Blob([bytes], { type: 'application/octet-stream' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'fomt_a4ni_save.sav';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    statusEl.textContent = `Save di-export: fomt_a4ni_save.sav (${Math.round(bytes.length / 1024)} KB)`;
+  } catch (err) {
+    statusEl.textContent = 'Gagal export save: ' + (err?.message || err);
+  }
+});
+
+/* ---------- Control Settings ---------- */
+document.querySelectorAll('#speed-group .seg-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    config.defaultSpeed = Number(btn.dataset.speed) || 1;
+    currentSpeed = config.defaultSpeed;
+    if (play) play.setSpeed(currentSpeed);
+    saveConfig();
+    applyControlPrefs();
+    showToast(`Kecepatan default: ${currentSpeed}×`);
+  });
+});
+
+document.getElementById('pad-scale-range').addEventListener('input', (e) => {
+  config.padScale = Number(e.target.value) || 100;
+  applyControlPrefs();
+  saveConfig();
+});
+
+document.getElementById('pad-opacity-range').addEventListener('input', (e) => {
+  config.padOpacity = Number(e.target.value) || 100;
+  applyControlPrefs();
+  saveConfig();
+});
+
+/* ---------- HTML HUD Overlay (Alternative) ---------- */
 const hudOverlayEl = document.getElementById('hud-overlay');
 const hudStaVal = document.getElementById('hud-sta-val');
 const hudStaBar = document.getElementById('hud-sta-bar');
@@ -505,7 +1222,7 @@ function updateHud() {
   hudFatBar.style.width = `${fatPct}%`;
   hudFatBar.style.background = fatPct < 50 ? '#5da9ff' : (fatPct < 80 ? '#e8b34b' : '#e85d5d');
   hudWater.textContent = `💧 ${stats.water}`;
-  hudGold.textContent = `💰 ${stats.gold.toLocaleString('id-ID')}`;
+  hudGold.textContent = `Rp ${stats.gold.toLocaleString('id-ID')}`;
 }
 
 function startHudPolling() {
@@ -524,9 +1241,21 @@ function stopHudPolling() {
   }
 }
 
+/* ---------- Game Launch & In-Game Controls ---------- */
+window.__flushFomtSaves = () => {
+  if (play) {
+    try { play.flushSaves(); } catch (_) {}
+  }
+};
+
 async function startGame() {
   playBtn.disabled = true;
   try {
+    const report = await checkConflicts();
+    if (!report.ok) {
+      const go = confirm(`Terdeteksi ${report.pairs.length} pasangan mod IPS bentrok.\nTetap jalankan game?`);
+      if (!go) return;
+    }
     hudEnabled = !!mods.find((m) => m.id === 'builtin-hud')?.enabled;
 
     statusEl.textContent = 'Memuat ROM game.gba...';
@@ -538,14 +1267,11 @@ async function startGame() {
     for (const m of mods) {
       if (!m.enabled || m.kind === 'hud') continue;
       statusEl.textContent = `Menerapkan mod: ${m.name}...`;
-      let patchBytes = m.bytes;
-      if (!patchBytes && m.url) {
-        const pr = await fetch(m.url);
-        if (!pr.ok) throw new Error('Gagal memuat ' + m.url);
-        patchBytes = new Uint8Array(await pr.arrayBuffer());
+      const patchBytes = await getModBytes(m);
+      if (patchBytes) {
+        romBytes = applyIps(romBytes, patchBytes);
+        applied++;
       }
-      romBytes = applyIps(romBytes, patchBytes);
-      applied++;
     }
 
     stopHudPolling();
@@ -574,12 +1300,16 @@ async function startGame() {
       .mount(stageEl)
       .start();
 
+    currentSpeed = config.defaultSpeed;
+    play.setSpeed(currentSpeed);
+    updateFfButton();
     startHudPolling();
+
     if (sramTimer) clearInterval(sramTimer);
     sramTimer = setInterval(() => {
       if (play) { try { play.flushSaves(); } catch (_) {} }
     }, 10000);
-    showToast(applied > 0 ? `Game berjalan (${applied} mod IPS aktif)` : 'Game berjalan (vanilla A4NI)');
+    showToast(applied > 0 ? `Game berjalan (${applied} mod IPS • ${currentSpeed}×)` : `Game berjalan (vanilla • ${currentSpeed}×)`);
   } catch (err) {
     console.error(err);
     stopHudPolling();
@@ -594,9 +1324,21 @@ async function startGame() {
 
 playBtn.addEventListener('click', startGame);
 
-// Topbar controls
+// In-game modal
+const stateModal = document.getElementById('state-modal');
+function openStateModal() {
+  renderSaveSlots('game-slot-grid', true);
+  stateModal.classList.add('open');
+  if (play) play.pause('modal');
+}
+function closeStateModal() {
+  stateModal.classList.remove('open');
+  if (play) play.resume('modal');
+}
+
 document.getElementById('tb-menu').addEventListener('click', async () => {
   stopHudPolling();
+  stateModal.classList.remove('open');
   if (sramTimer) { clearInterval(sramTimer); sramTimer = null; }
   if (play) {
     try { play.pause('menu'); await play.flushSaves(); } catch (_) {}
@@ -604,31 +1346,37 @@ document.getElementById('tb-menu').addEventListener('click', async () => {
   document.getElementById('game-screen').style.display = 'none';
   document.getElementById('launcher').style.display = 'flex';
   updateSaveStatus();
+  renderSaveSlots('launcher-slot-grid', false);
+  renderBackups();
   statusEl.textContent = 'Game dijeda (tekan Mainkan Game untuk mulai/ulang).';
 });
+
+document.getElementById('tb-ff').addEventListener('click', () => {
+  currentSpeed = currentSpeed === 1 ? 2 : (currentSpeed === 2 ? 3 : 1);
+  if (play) play.setSpeed(currentSpeed);
+  updateFfButton();
+  showToast(`Kecepatan: ${currentSpeed}×`);
+});
+
 document.getElementById('tb-hud').addEventListener('click', () => {
   hudEnabled = !hudEnabled;
   const modItem = mods.find((m) => m.id === 'builtin-hud');
   if (modItem) modItem.enabled = hudEnabled;
+  saveConfig();
   startHudPolling();
   showToast(hudEnabled ? 'HUD Overlay: ON' : 'HUD Overlay: OFF');
 });
-document.getElementById('tb-save').addEventListener('click', async () => {
+
+document.getElementById('tb-states').addEventListener('click', openStateModal);
+document.getElementById('modal-close').addEventListener('click', closeStateModal);
+document.getElementById('modal-flush-sav').addEventListener('click', async () => {
   if (!play) return;
-  try {
-    await play.flushSaves();
-    await play.states.save(0, { thumbnail: await play.snapshot() });
-    updateSaveStatus();
-    showToast('Save & State tersimpan!');
-  } catch (e) {
-    showToast('Save gagal: ' + (e?.message || ''));
-  }
+  await play.flushSaves();
+  updateSaveStatus();
+  renderBackups();
+  showToast('File .sav berhasil disinkronkan!');
 });
-document.getElementById('tb-load').addEventListener('click', () => {
-  if (!play) return;
-  const ok = play.states.load(0);
-  showToast(ok ? 'State dimuat (Slot 1)' : 'Belum ada save state');
-});
+
 document.getElementById('tb-mute').addEventListener('click', (e) => {
   muted = !muted;
   e.target.textContent = muted ? '🔇' : '🔊';
@@ -659,8 +1407,12 @@ document.querySelectorAll('.gba-btn[data-code]').forEach((btn) => {
   btn.addEventListener('pointerleave', release);
 });
 
+loadConfig();
+applyControlPrefs();
 renderMods();
 updateSaveStatus();
+renderSaveSlots('launcher-slot-grid', false);
+renderBackups();
 </script>
 </body>
 </html>

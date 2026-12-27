@@ -1,14 +1,13 @@
 /*
- * In-Game Stamina & Fatigue HUD Mod for Harvest Moon: Friends of Mineral Town (A4NI)
- * v5 — Fixes:
- *   1. Auto-hides on ALL menus (Rucksack/Alat, Diari, Status, Map), NPC dialogue,
+ * In-Game Stamina, Fatigue & Water HUD Mod for Harvest Moon: Friends of Mineral Town (A4NI)
+ * v7 — Expands to full 64x32 sprite (256 u32 words, zero extra OAM/VRAM):
+ *   1. Adds Watering Can water indicator row (y=22..28) reading farmer+0x44 bits 23..30
+ *   2. Fixes Fatigue bitshift to exact game formula: (bits >> 16) & 0x7F (0x0800E4FC)
+ *   3. Auto-hides on ALL menus (Rucksack/Alat, Diari, Status, Map), NPC dialogue,
  *      cutscenes, title screen, naming screen, and fades using a single-cycle
  *      hardware check: (REG_DISPCNT & 0x7F00U) == 0x3F00U
- *   2. Eliminates tool-swing / stamina-change flicker by:
- *      - Copying precomputed ROM template (k_hud_base[192]) only when VRAM resets
- *      - Patching ONLY the dynamic bar fill words and 3-digit numbers (~200 cycles!)
- *      - Never missing VBlank during tool swings!
- *   3. Clean post-OAM-flush hook at 0x08009834, OBJ VRAM 0x06017000 (tile 896),
+ *   4. Eliminates tool-swing / stamina-change flicker via ROM template + dirty cache
+ *   5. Clean post-OAM-flush hook at 0x08009834, OBJ VRAM 0x06017000 (tile 896),
  *      OBJ Palette Bank 9 (0x05000320), OAM slot 127.
  */
 
@@ -23,12 +22,13 @@ typedef unsigned int   u32;
 #define OBJ_VRAM_BASE  ((volatile u32 *)0x06017000U)  /* Tile 896..927 */
 #define OAM_SLOT_127   ((volatile u16 *)0x070003F8U)  /* Last hardware sprite slot */
 
-/* v6: Dynamic Farmer* pointer captured from Farmer_GetFatigue (0x0800E4FC)!
+/* v6/v7: Dynamic Farmer* pointer captured from Farmer_GetFatigue (0x0800E4FC)!
  * Works on ANY save file, ANY day, New Game, Imported .sav, and Power Berries!
- * Exact A4NI Farmer bitfield at (farmer + 0x44):
- *   bits  0..3 : Power Berry count (0..10), max_sta = 150 + berries * 10
- *   bits  7..14: Stamina (0..250, exact displayed value — NOT halved!)
- *   bits 15..22: Fatigue raw (0..200), displayed value = raw >> 1 (0..100)
+ * Exact A4NI Farmer bitfield at (farmer + 0x44), verified in baserom_a4ni.gba:
+ *   bits  0..3 : Power Berry count (0..10), max_sta = 150 + berries * 10  (0x0800E51C)
+ *   bits  7..14: Stamina (0..250, exact displayed value — NOT halved!)     (0x0800E4F0)
+ *   bits 15..22: Fatigue raw (0..200), displayed = (bits >> 16) & 0x7F     (0x0800E4FC)
+ *   bits 23..30: Watering Can water (0..255; standard capacity = 40)       (0x0800E94C)
  */
 #define RAM_FARMER_PTR (*(volatile u32 *)0x0203FFF8U)
 #define RAM_HUD_CACHE  (*(volatile u32 *)0x0203FFFCU) /* Unused EWRAM tail cache */
@@ -215,30 +215,34 @@ void fomt_stamina_hud_update(void) {
     }
     u32 max_sta = 150U + berries * 10U;
     u32 sta_disp = (bits >> 7) & 0xFFU;
-    u32 fat_disp = (bits >> 15) & 0x7FU;
+    u32 fat_disp = (bits >> 16) & 0x7FU;
+    u32 water = (bits >> 23) & 0xFFU;
     if (sta_disp > max_sta || fat_disp > 100U || (sta_disp == 0U && fat_disp == 0U && bits == 0U)) {
         return;
     }
 
     volatile u32 *dst = OBJ_VRAM_BASE;
-    u32 base_missing = (dst[0] != HUD_TILE0_SIG);
-    u32 key = (sta_disp << 16) | (fat_disp << 8) | (berries & 0x0FU) | 0xA0U;
+    u32 base_missing = (dst[0] != k_hud_base[0])
+                    || (dst[192] != k_hud_base[192])
+                    || (dst[255] != k_hud_base[255]);
+    u32 key = ((sta_disp & 0xFFU) << 20)
+            | ((fat_disp & 0x7FU) << 13)
+            | ((water    & 0xFFU) << 5)
+            | ((berries  & 0x0FU) << 1)
+            | 1U;
 
-    /* Copy static ROM frame template only once per VRAM clear */
+    /* Copy static ROM frame template (full 64x32 = 256 words) only once per VRAM clear */
     if (base_missing) {
         for (u32 i = 0; i < 16; i++) {
             OBJ_PAL_BASE[i] = k_hud_pal[i];
         }
-        for (u32 i = 0; i < 192; i++) {
+        for (u32 i = 0; i < 256; i++) {
             dst[i] = k_hud_base[i];
-        }
-        for (u32 i = 192; i < 256; i++) {
-            dst[i] = 0;
         }
         RAM_HUD_CACHE = 0; /* force dynamic bar/digit update below */
     }
 
-    /* Ultra-fast dynamic update (~200 cycles): runs ONLY when stamina/fatigue/berries change! */
+    /* Ultra-fast dynamic update: runs ONLY when stamina/fatigue/water/berries change! */
     if (base_missing || RAM_HUD_CACHE != key) {
         RAM_HUD_CACHE = key;
 
@@ -252,12 +256,21 @@ void fomt_stamina_hud_update(void) {
         if (fat_w > 32U) fat_w = 32U;
         if (fat_disp > 0U && fat_w == 0U) fat_w = 1U;
         u8 fat_c = (fat_disp < 50U) ? 10U : ((fat_disp < 80U) ? 11U : 9U);
-        u8 fat_s = (fat_disp < 50U) ? 1U : ((fat_disp < 80U) ? 2U : 1U);
+        u8 fat_s = (fat_disp < 50U) ? 10U : ((fat_disp < 80U) ? 2U : 1U);
+
+        u32 max_water = (water <= 40U) ? 40U : ((water <= 100U) ? 100U : 255U);
+        u32 water_w = div_small(water * 32U, max_water);
+        if (water_w > 32U) water_w = 32U;
+        if (water > 0U && water_w == 0U) water_w = 1U;
+        u8 water_c = (water > 10U) ? 10U : ((water > 0U) ? 11U : 9U);
+        u8 water_s = water_c;
 
         patch_bar(dst, 5U, 8U, 9U, sta_w, sta_c, sta_s);
         patch_bar(dst, 14U, 18U, 18U, fat_w, fat_c, fat_s);
+        patch_bar(dst, 23U, 26U, 27U, water_w, water_c, water_s);
         patch_num3(dst, sta_disp, 5U);
         patch_num3(dst, fat_disp, 14U);
+        patch_num3(dst, water, 23U);
     }
 
     /* Keep palette bank 9 intact on every frame? Only needed if base changed; safe & cheap! */

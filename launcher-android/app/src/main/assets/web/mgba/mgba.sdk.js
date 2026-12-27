@@ -156,6 +156,14 @@ export class MgbaPlay extends EnginePlayBase {
     readFomtHud() {
         return this.#core ? this.#core.readFomtHud() : null;
     }
+    /** Set emulation speed multiplier (1, 2, or 3). */
+    setSpeed(mult) {
+        return this.#core ? this.#core.setSpeed(mult) : 1;
+    }
+    /** Get current emulation speed multiplier. */
+    getSpeed() {
+        return this.#core ? this.#core.getSpeed() : 1;
+    }
     /** Save states — see {@link MgbaStates}. */
     get states() {
         const core = this.#requireCore();
@@ -403,7 +411,14 @@ export class MgbaPlay extends EnginePlayBase {
                     const bin = atob(b64);
                     const bytes = new Uint8Array(bin.length);
                     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                    this.#files.set(fileName, { bytes, at: Date.now() });
+                    let at = Date.now();
+                    try {
+                        if (window.AndroidSave.getFileModified) {
+                            const mod = Number(window.AndroidSave.getFileModified(fileName));
+                            if (mod > 0) at = mod;
+                        }
+                    } catch {}
+                    this.#files.set(fileName, { bytes, at });
                 }
                 if (this.#files.size > 0) return;
             }
