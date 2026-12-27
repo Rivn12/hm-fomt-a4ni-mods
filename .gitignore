@@ -1,0 +1,31 @@
+# Copyrighted ROMs, saves, APKs, and signing keys
+*.gba
+*.gbc
+*.gb
+*.zip
+*.sav
+*.srm
+*.state
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+local.properties
+
+# Extracted / disassembled ROM data & external reference repos
+rom/
+extracted/
+decomp_ref/
+
+# Build artifacts & caches
+build/
+build_direct/
+.gradle/
+*.o
+*.elf
+*.bin
+*.rgba
+__pycache__/
+*.pyc
+.DS_Store

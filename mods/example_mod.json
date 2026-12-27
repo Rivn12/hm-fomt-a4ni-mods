@@ -1,0 +1,16 @@
+{
+  "name": "Example Mod A4NI",
+  "description": "Contoh mod: ubah label 'Diari' & nama item Lobak -> Lobak Emas!",
+  "string_patches": [
+    {
+      "offset": "0x0E86A8",
+      "text": "Buku "
+    }
+  ],
+  "item_patches": [
+    {
+      "id": 0,
+      "name": "Lobak Emas!"
+    }
+  ]
+}
